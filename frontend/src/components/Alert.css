@@ -1,0 +1,35 @@
+.alert {
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid;
+  border-radius: var(--radius);
+  font-size: var(--font-size-sm);
+}
+
+.alert > :last-child {
+  margin-bottom: 0;
+}
+
+.alert-title {
+  font-weight: 700;
+  margin-bottom: var(--space-1);
+}
+
+.alert-error {
+  color: var(--color-error);
+  background: var(--color-error-bg);
+}
+
+.alert-warning {
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+}
+
+.alert-info {
+  color: var(--color-info);
+  background: var(--color-info-bg);
+}
+
+.alert-success {
+  color: var(--color-success);
+  background: var(--color-success-bg);
+}

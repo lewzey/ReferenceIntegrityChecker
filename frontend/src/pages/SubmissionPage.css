@@ -1,0 +1,53 @@
+.submission-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.submission-intro p,
+.submission-format p {
+  color: var(--color-text-muted);
+}
+
+.submission-format summary {
+  cursor: pointer;
+  color: var(--color-link);
+}
+
+.submission-sample {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+}
+
+.submission-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.submission-counts {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.submission-counts-over {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.submission-warnings {
+  margin: 0;
+  padding-left: var(--space-6);
+}
+
+.submission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

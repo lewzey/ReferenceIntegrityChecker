@@ -1,0 +1,123 @@
+/*
+ * For consistent colour theme for our frontend.
+ *
+ * Every colour, font and spacing value is defined ONCE here as a CSS
+ * variable so we are able to work consistently and seperately with no issues.
+ */
+
+:root {
+  /* UI colours */
+  --color-primary: #b9d6f2;        /* main buttons, links */
+  --color-primary-hover: #a3c7ea;
+  --color-primary-text: #123a5e;   /* text on top of primary */
+  --color-header: #cfe4f7;         /* header background */
+  --color-link: #1f5f99;           /* links and clickable text, readable on white */
+
+  --color-bg: #f2f8fd;             /* page background */
+  --color-surface: #ffffff;        /* cards, panels, inputs */
+  --color-border: #c4d9ee;
+  --color-text: #0f172a;           /* main text */
+  --color-text-muted: #475569;     /* secondary text, hints */
+
+  /* Feedback colours */
+  --color-error: #b91c1c;
+  --color-error-bg: #fef2f2;
+  --color-warning: #92400e;
+  --color-warning-bg: #fffbeb;
+  --color-info: #1e40af;
+  --color-info-bg: #eff6ff;
+  --color-success: #166534;
+  --color-success-bg: #f0fdf4;
+
+  /* Verification status colours */
+  --status-confirmed: #166534;     /* Confirmed match */
+  --status-possible: #92400e;      /* Possible match */
+  --status-mismatch: #b91c1c;      /* Mismatch */
+  --status-not-located: #475569;   /* Not located */
+  --status-unavailable: #6b21a8;   /* Verification unavailable */
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, Consolas, "Courier New", monospace;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.75rem;
+
+  /* ---------- Spacing, shape ---------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius: 6px;
+  --max-width: 960px;              /* content width on large screens */
+
+  --focus-ring: 0 0 0 3px rgba(31, 95, 153, 0.5);
+}
+
+/* Base element styles */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  margin: 0 0 var(--space-3);
+}
+
+h1 {
+  font-size: var(--font-size-xl);
+}
+
+h2 {
+  font-size: var(--font-size-lg);
+}
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+a {
+  color: var(--color-link);
+}
+
+code,
+pre,
+textarea {
+  font-family: var(--font-mono);
+}
+
+/* Visible keyboard focus on everything (accessibility). */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Hides content visually but keeps it readable by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
