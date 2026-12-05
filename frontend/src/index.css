@@ -3,11 +3,13 @@
  *
  * Every colour, font and spacing value is defined ONCE here as a CSS
  * variable so we are able to work consistently and seperately with no issues.
+ *
+ * !! HAD THE HELP OF AI TO HELP EDIT THIS FILE TO SAVE TIME !!  
  */
 
 :root {
   /* UI colours */
-  --color-primary: #b9d6f2;        /* main buttons, links */
+  --color-primary: #b9d6f2;        /* main buttons */
   --color-primary-hover: #a3c7ea;
   --color-primary-text: #123a5e;   /* text on top of primary */
   --color-header: #cfe4f7;         /* header background */
