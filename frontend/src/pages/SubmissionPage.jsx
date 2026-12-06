@@ -4,6 +4,8 @@ import TextArea from '../components/TextArea.jsx'
 import Alert from '../components/Alert.jsx'
 import PrivacyNotice from '../components/PrivacyNotice.jsx'
 import exampleBibliography from '../data/exampleBibliography.js'
+import { parseReferences } from '../api/client.js'
+import { ApiError } from '../api/ApiError.js'
 import {
   MAX_CHARACTERS,
   MAX_REFERENCES,
@@ -18,6 +20,8 @@ function SubmissionPage() {
   const [message, setMessage] = useState(null)
   const [error, setError] = useState(null)
   const [warnings, setWarnings] = useState([])
+  const [requestError, setRequestError] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const inputRef = useRef(null)
 
   const referenceCount = splitReferences(text).length
@@ -27,10 +31,12 @@ function SubmissionPage() {
     setMessage(null)
     setError(null)
     setWarnings([])
+    setRequestError(null)
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault() // Just incase form tries to reload a page
+    if (isSubmitting) return // Already waiting on the server
 
     const result = validateReferences(text)
     if (result.error) {
@@ -40,10 +46,21 @@ function SubmissionPage() {
       return
     }
 
-    setError(null)
+    resetFeedback()
     setWarnings(result.warnings)
-    const count = result.references.length
-    setMessage(`${count} reference${count === 1 ? '' : 's'} ready to check.`) // Placeholder until the backend is connected
+    setIsSubmitting(true)
+
+    try {
+      const data = await parseReferences(text)
+      const count = data.references.length
+      setMessage(`${count} reference${count === 1 ? '' : 's'} found.`)
+    } catch (err) {
+      setRequestError(
+        err instanceof ApiError ? err.message : 'Something went wrong. Please try again.',
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   function handleChange(event) {
@@ -108,15 +125,31 @@ function SubmissionPage() {
         </p>
 
         <div className="submission-actions">
-          <Button type="submit">Check references</Button>
-          <Button variant="secondary" onClick={handleClear} disabled={text.length === 0}>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Reading references…' : 'Check references'}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={handleClear}
+            disabled={text.length === 0 || isSubmitting}
+          >
             Clear
           </Button>
-          <Button variant="secondary" onClick={handleLoadExample}>
+          <Button variant="secondary" onClick={handleLoadExample} disabled={isSubmitting}>
             Load example
           </Button>
         </div>
+
+        <p className="visually-hidden" role="status">
+          {isSubmitting ? 'Reading your references, please wait.' : ''}
+        </p>
       </form>
+
+      {requestError && (
+        <Alert type="error" title="Your references could not be read">
+          <p>{requestError}</p>
+        </Alert>
+      )}
 
       {warnings.length > 0 && (
         <Alert type="warning" title="Please check these references">
