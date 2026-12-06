@@ -12,26 +12,29 @@ vi.mock('../api/client.js', () => ({
   verifyReferences: vi.fn(),
 }))
 
+// Same shape as the parser returns, plus the id that client.js adds
 const PARSED = [
   {
     id: '1',
-    raw: 'LeCun, Y. (2015). Deep learning. Nature.',
     authors: ['LeCun, Y.'],
-    title: 'Deep learning',
-    year: '2015',
-    publication: 'Nature',
     doi: '10.1038/nature14539',
-    warnings: [],
+    is_complete: true,
+    missing_fields: [],
+    publisher: 'Nature',
+    raw_text: 'LeCun, Y. (2015). Deep learning. Nature.',
+    title: 'Deep learning',
+    year: 2015,
   },
   {
     id: '2',
-    raw: 'Vaswani, A. (2017). Attention is all you need.',
     authors: ['Vaswani, A.'],
-    title: 'Attention is all you need',
-    year: '2017',
-    publication: '',
     doi: '',
-    warnings: ['No DOI found.'],
+    is_complete: false,
+    missing_fields: ['publisher', 'doi'],
+    publisher: '',
+    raw_text: 'Vaswani, A. (2017). Attention is all you need.',
+    title: 'Attention is all you need',
+    year: 2017,
   },
 ]
 
@@ -119,7 +122,7 @@ describe('SubmissionPage parsing', () => {
     expect(heading).toHaveFocus()
     expect(screen.getByText('Deep learning')).toBeInTheDocument()
     expect(screen.getByText('Needs attention')).toBeInTheDocument()
-    expect(screen.getByText('No DOI found.')).toBeInTheDocument()
+    expect(screen.getByText('Missing: publication, DOI.')).toBeInTheDocument()
   })
 
   it('still sends references with a missing year, but warns', async () => {

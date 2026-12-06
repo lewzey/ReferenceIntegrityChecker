@@ -31,6 +31,23 @@ describe('parseReferences', () => {
     expect(JSON.parse(options.body)).toEqual({ text: 'some text' })
   })
 
+  it('numbers references that come back without an id', async () => {
+    const reply = {
+      count: 2,
+      message: 'Successfully parsed 2 reference(s).',
+      references: [{ title: 'A', year: 2003 }, { title: 'B', year: 2020 }],
+    }
+    vi.stubGlobal('fetch', () => jsonResponse(200, reply))
+
+    const data = await parseReferences('some text')
+
+    expect(data.references).toEqual([
+      { id: '1', title: 'A', year: 2003 },
+      { id: '2', title: 'B', year: 2020 },
+    ])
+    expect(data.count).toBe(2)
+  })
+
   it('uses the backend message for a 400 error', async () => {
     vi.stubGlobal('fetch', () => jsonResponse(400, { error: 'Too many references.' }))
     await expect(parseReferences('x')).rejects.toMatchObject({

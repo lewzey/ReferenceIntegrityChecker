@@ -11,7 +11,8 @@ function wait(ms) {
 }
 
 // Very rough APA 7 reading, only good enough for demo data.
-function mockParseLine(line, index) {
+// Returns the same shape as the real parser (no id, the client adds it).
+function mockParseLine(line) {
   const yearMatch = line.match(/\(((1[6-9]|20)\d{2}[a-z]?|n\.d\.)[^)]*\)/i)
   const doiMatch = line.match(/10\.\d{4,9}\/[^\s]+/)
 
@@ -30,20 +31,24 @@ function mockParseLine(line, index) {
   const publication = parts[1] ? parts[1].replace(/^In\s+/, '').split(/[,(]/)[0].trim() : ''
   const doi = doiMatch ? doiMatch[0].replace(/\.$/, '') : ''
 
-  const warnings = []
-  if (!yearMatch) warnings.push('No year found.')
-  if (authors.length === 0) warnings.push('No authors found.')
-  if (!doi) warnings.push('No DOI found. The reference will be searched by title instead.')
+  const year = yearMatch ? parseInt(yearMatch[1], 10) || null : null // (n.d.) has no year
+
+  const missing_fields = []
+  if (authors.length === 0) missing_fields.push('authors')
+  if (!title) missing_fields.push('title')
+  if (!year) missing_fields.push('year')
+  if (!publication) missing_fields.push('publisher')
+  if (!doi) missing_fields.push('doi')
 
   return {
-    id: String(index + 1),
-    raw: line,
     authors,
-    title,
-    year: yearMatch ? yearMatch[1] : '',
-    publication,
     doi,
-    warnings,
+    is_complete: missing_fields.length === 0,
+    missing_fields,
+    publisher: publication,
+    raw_text: line,
+    title,
+    year,
   }
 }
 
@@ -61,10 +66,15 @@ export async function mockParseReferences(text) {
     throw new ApiError('server', 'The server ran into a problem. Please try again in a moment.', 500)
   }
 
-  return { references: splitReferences(text).map(mockParseLine) }
+  const references = splitReferences(text).map((line) => mockParseLine(line))
+  return {
+    count: references.length,
+    message: `Successfully parsed ${references.length} reference(s).`,
+    references,
+  }
 }
 
-const FIELDS = ['title', 'authors', 'year', 'publication', 'doi']
+const FIELDS = ['title', 'authors', 'year', 'publisher', 'doi']
 
 function isEmpty(value) {
   return Array.isArray(value) ? value.length === 0 : !value
@@ -77,7 +87,7 @@ function normaliseTitle(title) {
 // Pretends to look a reference up on Crossref.
 // Put MOCK_NOT_FOUND, MOCK_MISMATCH or MOCK_UNAVAILABLE in a reference to test each status.
 function mockVerifyOne(ref, allRefs) {
-  const raw = ref.raw || ''
+  const raw = ref.raw_text || ''
   let status
   let retrieved = null
   let message
@@ -91,7 +101,7 @@ function mockVerifyOne(ref, allRefs) {
       'No confident match was found in Crossref. This does not mean the reference is fabricated. It may not be indexed by Crossref.'
   } else if (raw.includes('MOCK_MISMATCH')) {
     status = 'mismatch'
-    retrieved = { ...ref, year: String(Number(ref.year || 2000) + 1) }
+    retrieved = { ...ref, year: Number(ref.year || 2000) + 1 }
     message = 'A likely matching record was found, but some details differ.'
   } else if (ref.doi) {
     status = 'confirmed_match'
@@ -137,7 +147,7 @@ function mockVerifyOne(ref, allRefs) {
       authors: retrieved.authors,
       title: retrieved.title,
       year: retrieved.year,
-      publication: retrieved.publication,
+      publisher: retrieved.publisher,
       doi: retrieved.doi,
     },
     source,
@@ -150,7 +160,7 @@ function mockVerifyOne(ref, allRefs) {
 export async function mockVerifyReferences(references) {
   await wait(DELAY_MS * 2)
 
-  if (references.some((ref) => (ref.raw || '').includes('MOCK_VERIFY_ERROR'))) {
+  if (references.some((ref) => (ref.raw_text || '').includes('MOCK_VERIFY_ERROR'))) {
     throw new ApiError('server', 'The server ran into a problem. Please try again in a moment.', 500)
   }
 

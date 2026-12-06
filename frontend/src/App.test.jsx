@@ -13,7 +13,7 @@ vi.mock('./api/client.js', () => ({
 describe('App workflow', () => {
   it('goes from pasted text to results and back without losing anything', async () => {
     parseReferences.mockResolvedValue({
-      references: [{ id: '1', title: 'Deep learning', authors: ['LeCun, Y.'], warnings: [] }],
+      references: [{ id: '1', title: 'Deep learning', authors: ['LeCun, Y.'], missing_fields: [] }],
     })
     verifyReferences.mockResolvedValue({
       results: [{ referenceId: '1', status: 'confirmed_match', flags: [] }],

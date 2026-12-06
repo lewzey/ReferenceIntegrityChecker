@@ -60,7 +60,7 @@ async function postJson(path, body, timeoutMs) {
   return data
 }
 
-// Sends the pasted text and returns { references: [...] }.
+// Sends the pasted text and returns { count, message, references: [...] }.
 export async function parseReferences(text) {
   const data = USE_MOCK
     ? await mockParseReferences(text)
@@ -69,7 +69,13 @@ export async function parseReferences(text) {
   if (!data || !Array.isArray(data.references)) {
     throw new ApiError('bad-response', 'The server sent a response that could not be read.')
   }
-  return data
+
+  // The parser does not send an id, so number them here. Verify results use it as referenceId.
+  const references = data.references.map((ref, index) => ({
+    ...ref,
+    id: ref && ref.id != null ? String(ref.id) : String(index + 1),
+  }))
+  return { ...data, references }
 }
 
 // Sends the parsed references and returns { results: [...] }, one result per reference.

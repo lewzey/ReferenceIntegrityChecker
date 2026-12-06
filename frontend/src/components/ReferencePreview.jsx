@@ -12,6 +12,21 @@ function asList(value) {
   return Array.isArray(value) ? value.map(asText).filter(Boolean) : []
 }
 
+// Names shown to the user for the parser's missing_fields
+const FIELD_NAMES = {
+  authors: 'authors',
+  title: 'title',
+  year: 'year',
+  publisher: 'publication',
+  doi: 'DOI',
+}
+
+// ["year", "doi"] becomes ["Missing: year, DOI."]
+function warningsFor(ref) {
+  const missing = asList(ref.missing_fields).map((field) => FIELD_NAMES[field] || field)
+  return missing.length > 0 ? [`Missing: ${missing.join(', ')}.`] : []
+}
+
 function Field({ label, children }) {
   return (
     <>
@@ -37,7 +52,7 @@ function ReferencePreview({
   }, [])
 
   const count = references.length
-  const needsAttention = references.filter((ref) => asList(ref.warnings).length > 0).length
+  const needsAttention = references.filter((ref) => warningsFor(ref).length > 0).length
 
   return (
     <section className="preview" aria-labelledby="preview-heading">
@@ -102,7 +117,7 @@ function ReferencePreview({
       <ol className="preview-list">
         {references.map((ref, index) => {
           const authors = asList(ref.authors)
-          const warnings = asList(ref.warnings)
+          const warnings = warningsFor(ref)
           const doi = asText(ref.doi)
           const title = asText(ref.title)
 
@@ -120,7 +135,7 @@ function ReferencePreview({
               <dl className="preview-fields">
                 <Field label="Authors">{authors.join('; ')}</Field>
                 <Field label="Year">{asText(ref.year)}</Field>
-                <Field label="Publication">{asText(ref.publication)}</Field>
+                <Field label="Publication">{asText(ref.publisher)}</Field>
                 <Field label="DOI">
                   {doi && (
                     <a href={`https://doi.org/${encodeURI(doi)}`} target="_blank" rel="noreferrer">
@@ -138,10 +153,10 @@ function ReferencePreview({
                 </ul>
               )}
 
-              {asText(ref.raw) && (
+              {asText(ref.raw_text) && (
                 <details className="preview-raw">
                   <summary>Show original text</summary>
-                  <p>{asText(ref.raw)}</p>
+                  <p>{asText(ref.raw_text)}</p>
                 </details>
               )}
             </li>
