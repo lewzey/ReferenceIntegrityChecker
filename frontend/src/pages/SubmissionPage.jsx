@@ -5,7 +5,7 @@ import Alert from '../components/Alert.jsx'
 import PrivacyNotice from '../components/PrivacyNotice.jsx'
 import ReferencePreview from '../components/ReferencePreview.jsx'
 import exampleBibliography from '../data/exampleBibliography.js'
-import { parseReferences } from '../api/client.js'
+import { parseReferences, verifyReferences } from '../api/client.js'
 import { ApiError } from '../api/ApiError.js'
 import {
   MAX_CHARACTERS,
@@ -16,13 +16,16 @@ import {
 import './SubmissionPage.css'
 
 // Page where user pastes their bibliography and submits it.
-function SubmissionPage() {
+// onVerified({ references, results }) hands the results to the results page.
+function SubmissionPage({ onVerified }) {
   const [text, setText] = useState('')
   const [error, setError] = useState(null)
   const [warnings, setWarnings] = useState([])
   const [requestError, setRequestError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [parsedReferences, setParsedReferences] = useState(null) // null = input view, list = preview
+  const [isVerifying, setIsVerifying] = useState(false)
+  const [verifyError, setVerifyError] = useState(null)
   const inputRef = useRef(null)
   const focusInputNext = useRef(false)
 
@@ -41,6 +44,7 @@ function SubmissionPage() {
     setError(null)
     setWarnings([])
     setRequestError(null)
+    setVerifyError(null)
   }
 
   async function handleSubmit(event) {
@@ -92,6 +96,23 @@ function SubmissionPage() {
     setParsedReferences(null) // Text is kept, so the user can change it
   }
 
+  async function handleVerify() {
+    if (isVerifying) return // Already checking
+    setVerifyError(null)
+    setIsVerifying(true)
+
+    try {
+      const data = await verifyReferences(parsedReferences)
+      onVerified({ references: parsedReferences, results: data.results })
+    } catch (err) {
+      setVerifyError(
+        err instanceof ApiError ? err.message : 'Something went wrong. Please try again.',
+      )
+    } finally {
+      setIsVerifying(false)
+    }
+  }
+
   return (
     <div className="submission-page">
       <section className="submission-intro">
@@ -107,6 +128,9 @@ function SubmissionPage() {
           references={parsedReferences}
           inputWarnings={warnings}
           onEdit={handleEdit}
+          onVerify={handleVerify}
+          isVerifying={isVerifying}
+          verifyError={verifyError}
         />
       ) : (
         <>

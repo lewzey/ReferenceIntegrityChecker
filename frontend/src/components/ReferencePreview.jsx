@@ -22,7 +22,14 @@ function Field({ label, children }) {
 }
 
 // Shows what was read from each reference before it is checked.
-function ReferencePreview({ references, inputWarnings = [], onEdit }) {
+function ReferencePreview({
+  references,
+  inputWarnings = [],
+  onEdit,
+  onVerify,
+  isVerifying = false,
+  verifyError = null,
+}) {
   const headingRef = useRef(null)
 
   useEffect(() => {
@@ -47,10 +54,34 @@ function ReferencePreview({ references, inputWarnings = [], onEdit }) {
             </p>
           )}
         </div>
-        <Button variant="secondary" onClick={onEdit}>
-          Edit references
-        </Button>
+        <div className="preview-actions">
+          <Button onClick={onVerify} disabled={count === 0 || isVerifying}>
+            {isVerifying ? 'Checking with Crossref…' : 'Check against Crossref'}
+          </Button>
+          <Button variant="secondary" onClick={onEdit} disabled={isVerifying}>
+            Edit references
+          </Button>
+        </div>
       </div>
+
+      <p className="preview-note">
+        Checking sends each reference's title, authors, year, publication and DOI to Crossref.
+      </p>
+
+      {isVerifying && (
+        <Alert type="info" title="Checking your references">
+          <p>
+            Looking up {count} reference{count === 1 ? '' : 's'} on Crossref. Long lists can take
+            up to a minute.
+          </p>
+        </Alert>
+      )}
+
+      {verifyError && (
+        <Alert type="error" title="Your references could not be checked">
+          <p>{verifyError} Your list has not been lost, so you can try again.</p>
+        </Alert>
+      )}
 
       {inputWarnings.length > 0 && (
         <Alert type="warning" title="Please check these references">

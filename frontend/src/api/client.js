@@ -1,13 +1,14 @@
 import { ApiError } from './ApiError.js'
-import { mockParseReferences } from './mockApi.js'
+import { mockParseReferences, mockVerifyReferences } from './mockApi.js'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
 const USE_MOCK = import.meta.env.VITE_USE_MOCK_API === 'true'
-const TIMEOUT_MS = 30000
+const PARSE_TIMEOUT_MS = 30000
+const VERIFY_TIMEOUT_MS = 120000 // Many Crossref lookups, so allow longer
 
-async function postJson(path, body) {
+async function postJson(path, body, timeoutMs) {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
 
   let response
   try {
@@ -61,9 +62,23 @@ async function postJson(path, body) {
 
 // Sends the pasted text and returns { references: [...] }.
 export async function parseReferences(text) {
-  const data = USE_MOCK ? await mockParseReferences(text) : await postJson('/api/parse', { text })
+  const data = USE_MOCK
+    ? await mockParseReferences(text)
+    : await postJson('/api/parse', { text }, PARSE_TIMEOUT_MS)
 
   if (!data || !Array.isArray(data.references)) {
+    throw new ApiError('bad-response', 'The server sent a response that could not be read.')
+  }
+  return data
+}
+
+// Sends the parsed references and returns { results: [...] }, one result per reference.
+export async function verifyReferences(references) {
+  const data = USE_MOCK
+    ? await mockVerifyReferences(references)
+    : await postJson('/api/verify', { references }, VERIFY_TIMEOUT_MS)
+
+  if (!data || !Array.isArray(data.results)) {
     throw new ApiError('bad-response', 'The server sent a response that could not be read.')
   }
   return data
