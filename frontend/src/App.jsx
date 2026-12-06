@@ -9,7 +9,7 @@ function App() {
 
   return (
     <Layout>
-      // Hidden instead of removed, so the user's text and preview are kept 
+      {/* Hidden instead of removed, so the user's text and preview are kept */}
       <div hidden={verification !== null}>
         <SubmissionPage onVerified={setVerification} />
       </div>
