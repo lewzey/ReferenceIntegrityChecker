@@ -1,0 +1,124 @@
+import { useEffect, useRef } from 'react'
+import Alert from './Alert.jsx'
+import Button from './Button.jsx'
+import './ReferencePreview.css'
+
+// Server data may be missing or the wrong type, so we are reading it defensively
+function asText(value) {
+  return typeof value === 'string' || typeof value === 'number' ? String(value).trim() : ''
+}
+
+function asList(value) {
+  return Array.isArray(value) ? value.map(asText).filter(Boolean) : []
+}
+
+function Field({ label, children }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>{children || <span className="preview-missing">Not found</span>}</dd>
+    </>
+  )
+}
+
+// Shows what was read from each reference before it is checked.
+function ReferencePreview({ references, inputWarnings = [], onEdit }) {
+  const headingRef = useRef(null)
+
+  useEffect(() => {
+    headingRef.current.focus() // Keyboard and screen reader users start at the results
+  }, [])
+
+  const count = references.length
+  const needsAttention = references.filter((ref) => asList(ref.warnings).length > 0).length
+
+  return (
+    <section className="preview" aria-labelledby="preview-heading">
+      <div className="preview-header">
+        <div>
+          <h2 id="preview-heading" ref={headingRef} tabIndex={-1}>
+            {count} reference{count === 1 ? '' : 's'} found
+          </h2>
+          {count > 0 && (
+            <p className="preview-summary">
+              {needsAttention === 0
+                ? 'All references have their main details.'
+                : `${needsAttention} ${needsAttention === 1 ? 'needs' : 'need'} attention. You can still check them, or edit your list first.`}
+            </p>
+          )}
+        </div>
+        <Button variant="secondary" onClick={onEdit}>
+          Edit references
+        </Button>
+      </div>
+
+      {inputWarnings.length > 0 && (
+        <Alert type="warning" title="Please check these references">
+          <ul className="preview-warnings">
+            {inputWarnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </Alert>
+      )}
+
+      {count === 0 && (
+        <Alert type="warning" title="No references could be read">
+          <p>Check that each reference is on its own line and follows APA 7 style.</p>
+        </Alert>
+      )}
+
+      <ol className="preview-list">
+        {references.map((ref, index) => {
+          const authors = asList(ref.authors)
+          const warnings = asList(ref.warnings)
+          const doi = asText(ref.doi)
+          const title = asText(ref.title)
+
+          return (
+            <li key={asText(ref.id) || index} className="preview-card">
+              <div className="preview-card-top">
+                <span className="preview-number">Reference {index + 1}</span>
+                <span className={`preview-tag ${warnings.length ? 'preview-tag-warn' : ''}`}>
+                  {warnings.length ? 'Needs attention' : 'Ready'}
+                </span>
+              </div>
+
+              <h3 className="preview-title">{title || 'No title found'}</h3>
+
+              <dl className="preview-fields">
+                <Field label="Authors">{authors.join('; ')}</Field>
+                <Field label="Year">{asText(ref.year)}</Field>
+                <Field label="Publication">{asText(ref.publication)}</Field>
+                <Field label="DOI">
+                  {doi && (
+                    <a href={`https://doi.org/${encodeURI(doi)}`} target="_blank" rel="noreferrer">
+                      {doi}
+                    </a>
+                  )}
+                </Field>
+              </dl>
+
+              {warnings.length > 0 && (
+                <ul className="preview-warnings preview-card-warnings">
+                  {warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              )}
+
+              {asText(ref.raw) && (
+                <details className="preview-raw">
+                  <summary>Show original text</summary>
+                  <p>{asText(ref.raw)}</p>
+                </details>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
+export default ReferencePreview

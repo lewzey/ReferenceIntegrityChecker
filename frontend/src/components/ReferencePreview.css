@@ -1,0 +1,131 @@
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.preview-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.preview-header h2 {
+  margin-bottom: var(--space-1);
+}
+
+.preview-header h2:focus {
+  outline: none;
+}
+
+.preview-summary {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.preview-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.preview-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+
+.preview-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.preview-number {
+  color: var(--color-text-muted);
+}
+
+/* Text label, so status is not shown by colour alone */
+.preview-tag {
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.preview-tag-warn {
+  color: var(--color-warning);
+}
+
+.preview-title {
+  font-size: var(--font-size-base);
+  margin: var(--space-1) 0 var(--space-3);
+}
+
+.preview-fields {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.preview-fields dt {
+  color: var(--color-text-muted);
+}
+
+.preview-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.preview-missing {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.preview-warnings {
+  margin: 0;
+  padding-left: var(--space-6);
+}
+
+.preview-card-warnings {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-6);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  border-radius: var(--radius);
+  font-size: var(--font-size-sm);
+}
+
+.preview-raw {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.preview-raw summary {
+  cursor: pointer;
+  color: var(--color-link);
+}
+
+.preview-raw p {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .preview-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preview-fields dd {
+    margin-bottom: var(--space-2);
+  }
+}
