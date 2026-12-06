@@ -27,7 +27,7 @@ def test_partial_reference_missing_year_and_publisher():
     )
     assert ref.year is None
     assert ref.publisher is None
-    assert ref.is_complete() is True          # still complete (year/publisher optional)
+    assert ref.is_complete() is True
     assert ref.missing_fields() == []
 
 
