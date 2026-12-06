@@ -1,127 +1,115 @@
 from __future__ import annotations
 
-from typing import List, Optional
-from fastapi import FastAPI, APIRouter, HTTPException, status
-from pydantic import BaseModel, Field
+from typing import List, Optional, Dict, Any
+from flask import Flask, request, jsonify
 from reference import Reference
 from parser import parse_bibliography
 from export import export_bibliography
 
-app = FastAPI(
-    title="Reference Integrity Checker – Parsing & Export API",
-    version="1.0.0",
-)
-
-# Versioned API router
-api_v1 = APIRouter(prefix="/api/v1", tags=["Parsing & Export"])
+app = Flask(__name__)
 
 
-# -------------------- Pydantic models --------------------
-class ParseRequest(BaseModel):
-    text: str = Field(..., min_length=1)
-
-
-class ReferenceOut(BaseModel):
-    authors: List[str]
-    title: str
-    doi: str
-    year: Optional[int] = None
-    publisher: Optional[str] = None
-    is_complete: bool
-    missing_fields: List[str]
-    raw_text: Optional[str] = None
-
-    @classmethod
-    def from_reference(cls, ref: Reference) -> "ReferenceOut":
-        return cls(
-            authors=ref.authors,
-            title=ref.title,
-            doi=ref.doi,
-            year=ref.year,
-            publisher=ref.publisher,
-            is_complete=ref.is_complete(),
-            missing_fields=ref.missing_fields(),
-            raw_text=ref.raw_text,
-        )
-
-
-class ParseResponse(BaseModel):
-    count: int
-    references: List[ReferenceOut]
-    message: str
-
-
-class ExportRequest(BaseModel):
-    references: List[ReferenceOut]
-    numbered: bool = False
-
-
-class ExportResponse(BaseModel):
-    bibliography: str
-    count: int
-
-
-# -------------------- Routes --------------------
-@api_v1.get("/")
-def root():
+# ----------------------------------------------------------------------
+# Helper functions
+# ----------------------------------------------------------------------
+def reference_to_dict(ref: Reference) -> Dict[str, Any]:
     return {
-        "service": "Reference Integrity Checker – Person 3",
+        "authors": ref.authors,
+        "title": ref.title,
+        "doi": ref.doi,
+        "year": ref.year,
+        "publisher": ref.publisher,
+        "is_complete": ref.is_complete(),
+        "missing_fields": ref.missing_fields(),
+        "raw_text": ref.raw_text,
+    }
+
+
+def dict_to_reference(data: Dict[str, Any]) -> Reference:
+    return Reference(
+        authors=data.get("authors", []),
+        title=data.get("title", ""),
+        doi=data.get("doi", ""),
+        year=data.get("year"),
+        publisher=data.get("publisher"),
+        raw_text=data.get("raw_text"),
+    )
+
+
+# ----------------------------------------------------------------------
+# Routes
+# ----------------------------------------------------------------------
+@app.get("/api/v1/")
+def root():
+    return jsonify({
+        "service": "Reference Integrity Checker – Person 3 (Flask)",
         "version": "v1",
         "endpoints": [
             "POST /api/v1/parse",
             "POST /api/v1/export",
             "GET  /api/v1/health",
         ],
-    }
+    })
 
 
-@api_v1.get("/health")
+@app.get("/api/v1/health")
 def health():
-    return {"status": "ok"}
+    return jsonify({"status": "ok"})
 
 
-@api_v1.post("/parse", response_model=ParseResponse)
-def parse_references(payload: ParseRequest):
-    text = payload.text.strip()
+@app.post("/api/v1/parse")
+def parse_references():
+    data = request.get_json(silent=True)
+
+    if not data or "text" not in data:
+        return jsonify({"detail": "Missing 'text' field in JSON body."}), 400
+
+    text = data["text"].strip()
     if not text:
-        raise HTTPException(status_code=400, detail="Input text cannot be empty.")
+        return jsonify({"detail": "Input text cannot be empty."}), 400
 
     try:
         refs = parse_bibliography(text)
     except Exception as e:
-        raise HTTPException(status_code=422, detail=f"Failed to parse: {str(e)}")
+        return jsonify({"detail": f"Failed to parse bibliography: {str(e)}"}), 422
 
     if not refs:
-        raise HTTPException(status_code=400, detail="No references could be extracted.")
+        return jsonify({"detail": "No references could be extracted from the provided text."}), 400
 
-    return ParseResponse(
-        count=len(refs),
-        references=[ReferenceOut.from_reference(r) for r in refs],
-        message=f"Successfully parsed {len(refs)} reference(s).",
-    )
-
-
-@api_v1.post("/export", response_model=ExportResponse)
-def export_references(payload: ExportRequest):
-    if not payload.references:
-        raise HTTPException(status_code=400, detail="No references provided.")
-
-    refs = [
-        Reference(
-            authors=item.authors,
-            title=item.title,
-            doi=item.doi,
-            year=item.year,
-            publisher=item.publisher,
-            raw_text=item.raw_text,
-        )
-        for item in payload.references
-    ]
-
-    bibliography = export_bibliography(refs, numbered=payload.numbered)
-
-    return ExportResponse(bibliography=bibliography, count=len(refs))
+    return jsonify({
+        "count": len(refs),
+        "references": [reference_to_dict(r) for r in refs],
+        "message": f"Successfully parsed {len(refs)} reference(s).",
+    }), 200
 
 
-# Register the router
-app.include_router(api_v1)
+@app.post("/api/v1/export")
+def export_references():
+    data = request.get_json(silent=True)
+
+    if not data or "references" not in data:
+        return jsonify({"detail": "Missing 'references' field in JSON body."}), 400
+
+    references_data = data["references"]
+    numbered = data.get("numbered", False)
+
+    if not isinstance(references_data, list) or len(references_data) == 0:
+        return jsonify({"detail": "No references provided for export."}), 400
+
+    try:
+        refs = [dict_to_reference(item) for item in references_data]
+        bibliography = export_bibliography(refs, numbered=numbered)
+    except Exception as e:
+        return jsonify({"detail": f"Failed to export bibliography: {str(e)}"}), 500
+
+    return jsonify({
+        "bibliography": bibliography,
+        "count": len(refs),
+    }), 200
+
+
+# ----------------------------------------------------------------------
+# Run the app
+# ----------------------------------------------------------------------
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8000, debug=True)
