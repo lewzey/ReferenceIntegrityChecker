@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react'
 import Button from '../components/Button.jsx'
 import { normalizeResults } from '../utils/resultsUtils.js' 
-import { STATUS_LABELS } from '../utils/status.js'
-import { StatusBadge } from '../components/StatusBadge.jsx'
+import   ResultCard  from '../components/ResultCard.jsx'
 // Receives the same props the real page will: references, results and onBack.
 
 function ResultsPage({ references, results, onBack }) {
@@ -29,16 +28,11 @@ function ResultsPage({ references, results, onBack }) {
         is being built separately.
       </p>
 
-      <ul>
+      <ol>
         {items.map((item, index) => (
-          <li key={item.referenceId || index}>
-            <StatusBadge status={item.status} />:{' '}
-            {item.title}
-            {Array.isArray(item.flags) && item.flags.length > 0 && ` (${item.flags.join(', ')})`}
-          </li>
+          <ResultCard key={item.id} item={item} index={index} />
         ))}
-      </ul>
-
+      </ol>
       <Button variant="secondary" onClick={onBack}>
         Back to my references
       </Button>

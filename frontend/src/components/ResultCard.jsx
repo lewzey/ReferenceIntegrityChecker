@@ -1,37 +1,39 @@
 import './ResultCard.css'
+import  StatusBadge  from './StatusBadge.jsx'
 
+function Field({ label, children }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>{children || <span className="preview-missing">Not found</span>}</dd>
+    </>
+  )
+}
 
 function ResultCard({ item , index}){
     return (
-        <li key={item.referenceId || index} className="result-card">
+        <li className="result-card">
             <div className="result-card-top">
                 <span className="result-number">Reference {index + 1}</span>
-                <span className={`result-tag ${item.status ? 'result-tag-warn' : ''}`}>
-                    {item.status ? 'Needs attention' : 'Ready'}
-                </span>
+                <StatusBadge status={item.status} />
             </div>
 
             <h3 className="result-title">{item.title || 'No title found'}</h3>
 
             <dl className="result-fields">
-                <Field label="Authors">{item.authors?.join('; ') || 'No authors found'}</Field>
-                <Field label="Year">{item.year || 'No year found'}</Field>
-                <Field label="Publication">{item.publisher || 'No publication found'}</Field>
+                <Field label="Authors">{item.submitted?.authors.join('; ')}</Field>
+                <Field label="Year">{item.submitted?.year }</Field>
+                <Field label="Publication">{item.submitted?.publisher }</Field>
                 <Field label="DOI">
-                    {item.doi && (
-                        <a href={`https://doi.org/${encodeURI(item.doi)}`} target="_blank" rel="noreferrer">
-                            {item.doi}
+                    {item.submitted?.doi && (
+                        <a href={`https://doi.org/${encodeURI(item.submitted?.doi)}`} target="_blank" rel="noreferrer">
+                            {item.submitted?.doi}
                             </a>
                     )}
                 </Field>
                 </dl>
-
-                {asText(item.raw_text) && (
-                    <details className="result-raw">
-                        <summary> Show original text</summary>
-                        <p>{item.raw_text}</p>
-                    </details>
-                )}
         </li>
     )
 }
+
+export default ResultCard
