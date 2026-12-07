@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import Button from '../components/Button.jsx'
-
+import { normalizeResults } from '../utils/resultsUtils.js' 
 
 // Receives the same props the real page will: references, results and onBack.
 
@@ -18,11 +18,13 @@ function ResultsPage({ references, results, onBack }) {
   useEffect(() => {
     headingRef.current.focus()
   }, [])
-
+/*
   function titleFor(referenceId) {
     const ref = references.find((r) => r.id === referenceId)
     return (ref && ref.title) || `Reference ${referenceId}`
   }
+    */
+  const items = results.map((result) => normalizeResults(result, references));
 
   return (
     <section aria-labelledby="results-heading">
@@ -35,11 +37,11 @@ function ResultsPage({ references, results, onBack }) {
       </p>
 
       <ul>
-        {results.map((result, index) => (
-          <li key={result.referenceId || index}>
-            <strong>{STATUS_LABELS[result.status] || 'Unknown status'}</strong>:{' '}
-            {titleFor(result.referenceId)}
-            {Array.isArray(result.flags) && result.flags.length > 0 && ` (${result.flags.join(', ')})`}
+        {items.map((item, index) => (
+          <li key={item.referenceId || index}>
+            <strong>{STATUS_LABELS[item.status] || 'Unknown status'}</strong>:{' '}
+            {item.title}
+            {Array.isArray(item.flags) && item.flags.length > 0 && ` (${item.flags.join(', ')})`}
           </li>
         ))}
       </ul>
