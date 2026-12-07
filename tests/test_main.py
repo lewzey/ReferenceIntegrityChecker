@@ -111,9 +111,13 @@ def test_parse_too_many_references(client):
     assert "too many references" in response.get_json()["error"].lower()
 
 def test_parse_no_references_found(client):
-    response = client.post("/api/v1/parse", json={"text": "This is just random text with no citations."})
-    # Depending on your parser, this may return 400
-    assert response.status_code in (400, 200)
+    response = client.post(
+        "/api/v1/parse",
+        json={"text": "This is just random text with no citations."}
+    )
+
+    assert response.status_code == 400
+    assert "error" in response.get_json()
 
 
 # ----------------------------------------------------------------------
@@ -326,3 +330,57 @@ def test_export_no_publisher(client):
     bib = response.get_json()["bibliography"]
     assert "Title only." in bib
     assert "https://doi.org/10.1234/xyz" in bib
+
+
+def test_parse_wrong_content_type(client):
+    response = client.post(
+        "/api/v1/parse",
+        data="not json",
+        content_type="text/plain"
+    )
+
+    assert response.status_code == 400
+    assert "error" in response.get_json()
+
+# ----------------------------------------------------------------------
+# Invalid input 
+# ----------------------------------------------------------------------
+
+def test_parse_invalid_json(client):
+    response = client.post(
+        "/api/v1/parse",
+        data='{"text": invalid}',
+        content_type="application/json"
+    )
+
+    assert response.status_code == 400
+    assert "error" in response.get_json()
+
+
+def test_parse_non_object_json(client):
+    response = client.post(
+        "/api/v1/parse",
+        json=["bibliography text"]
+    )
+
+    assert response.status_code == 400
+
+
+def test_parse_text_wrong_type(client):
+    response = client.post(
+        "/api/v1/parse",
+        json={"text": 12345}
+    )
+
+    assert response.status_code == 400
+    assert "string" in response.get_json()["error"]
+
+def test_parse_request_body_too_large(client):
+    response = client.post(
+        "/api/v1/parse",
+        data='{"text":"' + ("A" * 110_000) + '"}',
+        content_type="application/json"
+    )
+
+    assert response.status_code == 413
+    assert "error" in response.get_json()

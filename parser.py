@@ -102,10 +102,11 @@ def clean_author(author: str) -> List[str]:
 
     return author
 
+
 def extract_author_and_title(text: str) -> Tuple[List[str], str]:
     """
     Extract author and title from a typical APA 7 reference string.
-    Stops the title before the journal / publisher / DOI.
+    Supports references with or without publication years.
     """
     author: List[str] = []
     title = ""
@@ -118,28 +119,45 @@ def extract_author_and_title(text: str) -> Tuple[List[str], str]:
     )
 
     if m:
-        author = m.group(1).strip()
+        author = clean_author(m.group(1).strip())
         title = m.group(2).strip()
-        author = clean_author(author)
         return author, title
 
-    # Fallback
+    # Fallback for references WITH a year
     year_match = YEAR_PATTERN.search(text)
+
     if year_match:
-        author_part = text[: year_match.start()].strip(" .")
+        author_part = text[:year_match.start()].strip(" .")
         author = clean_author(author_part)
 
-        after = text[year_match.end() :].lstrip(". ")
-        # Stop at journal-like text or DOI
+        after = text[year_match.end():].lstrip(". ")
+
         title_match = re.match(
             r"(.+?)(?:\.\s+[A-Z][^.]{5,}|\.\s*(?:https?://|doi:)|$)",
             after,
             re.DOTALL,
         )
+
         if title_match:
             title = title_match.group(1).strip()
 
+        return author, title
+
+    #Fallback for references WITHOUT a year
+    no_year_match = re.match(
+        r"^(.+?)\.\s+(.+?)(?:\.\s*(?:https?://|doi:)|$)",
+        text,
+        re.DOTALL | re.IGNORECASE,
+    )
+
+    if no_year_match:
+        author_part = no_year_match.group(1).strip()
+        title = no_year_match.group(2).strip()
+
+        author = clean_author(author_part)
+
     return author, title
+
 
 def parse_single_reference(raw: str) -> Reference:
     """Parse one reference string into a Reference object."""
