@@ -11,8 +11,8 @@ app = Flask(__name__)
 # ----------------------------------------------------------------------
 # Max Limits
 # ----------------------------------------------------------------------
-MAX_TEXT_LENGTH = 100_000          # 100 KB of pasted text
-MAX_REFERENCES = 200               # safety limit after parsing
+MAX_TEXT_LENGTH = 50_000
+MAX_REFERENCES = 100
 
 # ----------------------------------------------------------------------
 # Helper functions
@@ -51,7 +51,7 @@ def error_response(message: str, status_code: int = 400):
 @app.get("/api/v1/")
 def root():
     return jsonify({
-        "service": "Reference Integrity Checker – Person 3 (Flask)",
+        "service": "Reference Integrity Checker",
         "version": "v1",
         "endpoints": [
             "POST /api/v1/parse",

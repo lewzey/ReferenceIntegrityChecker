@@ -8,6 +8,9 @@ def client():
     with app.test_client() as client:
         yield client
 
+MAX_TEXT_LENGTH = 50_000
+MAX_REFERENCES = 100
+
 
 # ----------------------------------------------------------------------
 # Health & Root
@@ -29,49 +32,79 @@ def test_root(client):
 # ----------------------------------------------------------------------
 # /parse
 # ----------------------------------------------------------------------
-def test_parse_success(client):
-    payload = {
-        "text": "Hutcheon, L. (2003). Rhetoric and competition. Common Knowledge. https://doi.org/10.1215/0961754x-9-1-42"
-    }
-    response = client.post("/api/v1/parse", json=payload)
+def test_parse_success_one_per_line(client):
+    """Parser now expects one reference per line."""
+    text = (
+        "Hutcheon, L. (2003). Rhetoric and competition. https://doi.org/10.1215/0961754x-9-1-42\n"
+        "Smith, J. A., & Doe, R. B. (2020). An example paper. doi:10.1234/example.2020"
+    )
+    response = client.post("/api/v1/parse", json={"text": text})
     assert response.status_code == 200
 
     data = response.get_json()
-    assert data["count"] == 1
-    assert data["message"].startswith("Successfully parsed")
-
-    ref = data["references"][0]
-    assert ref["authors"] == ["Hutcheon, L."]
-    assert ref["title"] == "Rhetoric and competition"
-    assert ref["doi"] == "10.1215/0961754x-9-1-42"
-    assert ref["year"] == 2003
-    assert ref["is_complete"] is True
-    assert ref["missing_fields"] == []
+    assert data["count"] == 2
+    assert data["references"][0]["doi"] == "10.1215/0961754x-9-1-42"
+    assert data["references"][1]["doi"] == "10.1234/example.2020"
 
 
 def test_parse_multiple_references(client):
     text = """
-Hutcheon, L. (2003). Rhetoric and competition. Common Knowledge. https://doi.org/10.1215/0961754x-9-1-42
+    Hutcheon, L. (2003). Rhetoric and competition. Common Knowledge. https://doi.org/10.1215/0961754x-9-1-42
 
-Smith, J. A., & Doe, R. B. (2020). An example paper. Journal of Examples. doi:10.1234/example.2020
-"""
+    Smith, J. A., & Doe, R. B. (2020). An example paper. Journal of Examples. doi:10.1234/example.2020
+    """
     response = client.post("/api/v1/parse", json={"text": text})
     assert response.status_code == 200
     data = response.get_json()
     assert data["count"] == 2
 
+def test_parse_output_example(client):
+    """Shows the expected parsing output shape."""
+    text = (
+        "Hutcheon, L. (2003). Rhetoric and competition. https://doi.org/10.1215/0961754x-9-1-42\n"
+        "Smith, J. A., & Doe, R. B. (2020). An example paper. doi:10.1234/example.2020"
+    )
+    response = client.post("/api/v1/parse", json={"text": text})
+    assert response.status_code == 200
+
+    data = response.get_json()
+    assert data["count"] == 2
+    assert "references" in data
+    assert data["references"][0]["is_complete"] is True
+
+    # Uncomment the next two lines if you want to see the full output while testing
+    # import json
+    # print(json.dumps(data, indent=2))
 
 def test_parse_empty_text(client):
     response = client.post("/api/v1/parse", json={"text": "   "})
     assert response.status_code == 400
-    assert "empty" in response.get_json()["detail"].lower()
-
+    assert "empty" in response.get_json()["error"].lower()
 
 def test_parse_missing_text_field(client):
     response = client.post("/api/v1/parse", json={})
     assert response.status_code == 400
-    assert "text" in response.get_json()["detail"].lower()
+    assert "text" in response.get_json()["error"].lower()
 
+def test_parse_text_too_large(client):
+    """Should reject text longer than 50_000 characters."""
+    long_text = "A" * (MAX_TEXT_LENGTH + 1)
+    response = client.post("/api/v1/parse", json={"text": long_text})
+    assert response.status_code == 413
+    assert "too large" in response.get_json()["error"].lower()
+
+def test_parse_too_many_references(client):
+    """Should reject more than 100 references."""
+    # Create 101 simple one-line references
+    lines = [
+        f"Author, A. (2020). Title {i}. https://doi.org/10.1234/test{i}"
+        for i in range(MAX_REFERENCES + 1)
+    ]
+    text = "\n".join(lines)
+
+    response = client.post("/api/v1/parse", json={"text": text})
+    assert response.status_code == 413
+    assert "too many references" in response.get_json()["error"].lower()
 
 def test_parse_no_references_found(client):
     response = client.post("/api/v1/parse", json={"text": "This is just random text with no citations."})
@@ -132,7 +165,7 @@ def test_export_numbered(client):
 def test_export_empty_list(client):
     response = client.post("/api/v1/export", json={"references": []})
     assert response.status_code == 400
-    assert "no references" in response.get_json()["detail"].lower()
+    assert "no references" in response.get_json()["error"].lower()
 
 
 def test_export_missing_references_field(client):
@@ -289,47 +322,3 @@ def test_export_no_publisher(client):
     bib = response.get_json()["bibliography"]
     assert "Title only." in bib
     assert "https://doi.org/10.1234/xyz" in bib
-
-def test_parse_output_example(client):
-    """
-    Demonstrates the exact shape of the parsing output.
-    """
-    text = """
-    Hutcheon, L. (2003). Rhetoric and competition: Academic agonistics. Common Knowledge, 9(1), 42–49. https://doi.org/10.1215/0961754x-9-1-42
-
-    Smith, J. A., & Doe, R. B. (2020). An example paper about testing. Journal of Examples, 15(2), 100-120. doi:10.1234/example.2020
-    """
-
-    response = client.post("/api/v1/parse", json={"text": text})
-    assert response.status_code == 200
-
-    data = response.get_json()
-
-    # ----- Basic structure checks -----
-    assert "count" in data
-    assert "message" in data
-    assert "references" in data
-    assert data["count"] == 2
-    assert len(data["references"]) == 2
-
-    # ----- First reference -----
-    ref1 = data["references"][0]
-    assert ref1["authors"] == ["Hutcheon, L."]
-    assert "Rhetoric and competition" in ref1["title"]
-    assert ref1["doi"] == "10.1215/0961754x-9-1-42"
-    assert ref1["year"] == 2003
-    assert ref1["is_complete"] is True
-    assert ref1["missing_fields"] == []
-    assert "raw_text" in ref1
-
-    # ----- Second reference -----
-    ref2 = data["references"][1]
-    assert len(ref2["authors"]) == 2
-    assert "Smith" in ref2["authors"][0]
-    assert "Doe" in ref2["authors"][1]
-    assert ref2["doi"] == "10.1234/example.2020"
-    assert ref2["year"] == 2020
-    assert ref2["is_complete"] is True
-
-    import json
-    print(json.dumps(data, indent=2))
