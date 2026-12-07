@@ -7,6 +7,7 @@ from parser import parse_bibliography
 from export import export_bibliography
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 100 * 1024
 
 # ----------------------------------------------------------------------
 # Max Limits
@@ -91,58 +92,87 @@ def parse_references():
 
     Errors:
     - 400: missing/invalid body, empty text, no references found
-    - 413: text too large
+    - 413: request body, text, or reference count too large
     - 422: parsing failure
     """
+
     # 1. Validate Content-Type and JSON body
     if not request.is_json:
-        return error_response("Content-Type must be application/json", 400)
+        return error_response(
+            "Content-Type must be application/json", 400
+        )
 
     data = request.get_json(silent=True)
+
     if data is None:
         return error_response("Invalid JSON body", 400)
 
     if not isinstance(data, dict):
-        return error_response("Request body must be a JSON object", 400)
+        return error_response(
+            "Request body must be a JSON object", 400
+        )
 
     if "text" not in data:
-        return error_response("Missing required field: 'text'", 400)
+        return error_response(
+            "Missing required field: 'text'", 400
+        )
 
     text = data["text"]
 
     if not isinstance(text, str):
-        return error_response("'text' must be a string", 400)
+        return error_response(
+            "'text' must be a string", 400
+        )
 
     # 2. Enforce size limit
     if len(text) > MAX_TEXT_LENGTH:
         return error_response(
-            f"Input too large. Maximum allowed length is {MAX_TEXT_LENGTH} characters.",
-            413,
+            f"Input too large. Maximum allowed length is "
+            f"{MAX_TEXT_LENGTH} characters.",
+            413
         )
 
     text = text.strip()
-    if not text:
-        return error_response("Input text cannot be empty", 400)
 
-    # 3. Parse
+    if not text:
+        return error_response(
+            "Input text cannot be empty", 400
+        )
+
+    # 3. Parse bibliography
     try:
         refs = parse_bibliography(text)
-    except Exception as e:
-        return error_response(f"Failed to parse bibliography: {str(e)}", 422)
 
-    if not refs:
-        return error_response("No references could be extracted from the provided text", 400)
+    except Exception:
+        app.logger.exception("Bibliography parsing failed")
+        return error_response(
+            "Failed to parse bibliography.",
+            422
+        )
 
+    # 4. Validate extracted references
+    if not refs or not any(
+        ref.author or ref.title
+        for ref in refs
+    ):
+        return error_response(
+            "No valid bibliography references could be extracted",
+            400
+        )
+
+    # 5. Enforce reference count
     if len(refs) > MAX_REFERENCES:
         return error_response(
             f"Too many references detected (max {MAX_REFERENCES})",
-            413,
+            413
         )
 
-    # 4. Success
+    # 6. Return structured references
     return jsonify({
         "count": len(refs),
-        "references": [reference_to_dict(r) for r in refs],
+        "references": [
+            reference_to_dict(ref) for ref in refs
+        ],
         "message": f"Successfully parsed {len(refs)} reference(s).",
     }), 200
 
@@ -170,7 +200,12 @@ def export_references():
         "count": len(refs),
     }), 200
 
-
+@app.errorhandler(413)
+def request_too_large(error):
+    return error_response(
+        "Request body exceeds the maximum allowed size.",
+        413
+    )
 # ----------------------------------------------------------------------
 # Run the app
 # ----------------------------------------------------------------------
