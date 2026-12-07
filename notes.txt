@@ -13,5 +13,72 @@ py -m pytest tests/ -v
 generate server:
 python main.py
 
-curl http://localhost:8000/api/v1/health
+tests:
+# Valid request
+curl -X POST http://localhost:8000/api/v1/parse \
+  -H "Content-Type: application/json" \
+  -d "{\"text\": \"Hutcheon, L. (2003). Rhetoric and competition. https://doi.org/10.1215/0961754x-9-1-42\"}"
+
+expected output:
+{
+  "count": 1,
+  "message": "Successfully parsed 1 reference(s).",
+  "references": [
+    {
+      "authors": [
+        "Hutcheon, L."
+      ],
+      "doi": "10.1215/0961754x-9-1-42",
+      "is_complete": true,
+      "missing_fields": [],
+      "publisher": null,
+      "raw_text": "Hutcheon, L. (2003). Rhetoric and competition. https://doi.org/10.1215/0961754x-9-1-42",
+      "title": "Rhetoric and competition",
+      "year": 2003
+    }
+  ]
+}
+
+# Empty text → 400
+curl -X POST http://localhost:8000/api/v1/parse \
+  -H "Content-Type: application/json" \
+  -d "{\"text\": \"\"}"
+
+expected output:
+{
+  "error": "Input text cannot be empty"
+}
+
+# Missing field → 400
+curl -X POST http://localhost:8000/api/v1/parse \
+  -H "Content-Type: application/json" \
+  -d "{}"
+
+expected output:
+{
+  "error": "Missing required field: 'text'"
+}
+
+# Empty text → 400
+curl -X POST http://localhost:8000/api/v1/parse \
+  -H "Content-Type: application/json" \
+  -d "{\"text\": \"\"}"
+
+expected output:
+{
+  "error": "Input text cannot be empty"
+}
+
+# Missing field → 400
+curl -X POST http://localhost:8000/api/v1/parse \
+  -H "Content-Type: application/json" \
+  -d "{}"
+
+expected outputL
+{
+  "error": "Missing required field: 'text'"
+}
+
+# Oversized (example) → 413
+# (send a very long string)
 
