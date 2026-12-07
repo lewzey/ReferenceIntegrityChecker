@@ -65,3 +65,24 @@ def test_export_multiple():
 
 def test_export_empty():
     assert export_bibliography([]) == ""
+
+def test_export_numbered():
+    refs = [
+        Reference(
+            author=["Hutcheon, L."],
+            title="Rhetoric and competition",
+            doi="10.1215/0961754x-9-1-42",
+            year=2003,
+        ),
+        Reference(
+            author=["Smith, J."],
+            title="An example paper",
+            doi="10.1234/example",
+            year=2020,
+        ),
+    ]
+
+    output = export_bibliography(refs, numbered=True)
+
+    assert output.startswith("1. Hutcheon, L.")
+    assert "\n\n2. Smith, J." in output

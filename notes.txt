@@ -1,3 +1,6 @@
+# ----------------------------------------------------------------------
+# Setup
+# ----------------------------------------------------------------------
 download the requirements:
 py -m pip install -r requirements.txt
 
@@ -5,7 +8,7 @@ how to run tests (individual):
 py -m pytest tests/test_export.py -v
 py -m pytest tests/test_parser.py -v
 py -m pytest tests/test_reference.py -v
-py -m pytest tests/test_main -v
+py -m pytest tests/test_main.py -v
 
 run tests (all):
 py -m pytest tests/ -v
@@ -13,8 +16,33 @@ py -m pytest tests/ -v
 generate server:
 python main.py
 
+# ----------------------------------------------------------------------
+# Terminal tests
+# ----------------------------------------------------------------------
 terminal tests:
-# Valid request
+# Check API health endpoint (200)
+curl -X GET http://localhost:8000/api/v1/health
+
+expected result: 
+{
+  "status": "ok"
+}
+
+# Valid request (200)
+curl -X GET http://localhost:8000/api/v1/
+
+expected output:
+{
+  "endpoints": [
+    "POST /api/v1/parse",
+    "POST /api/v1/export",
+    "GET  /api/v1/health"
+  ],
+  "service": "Reference Integrity Checker",
+  "version": "v1"
+}
+
+# Valid APA reference (200)
 curl -X POST http://localhost:8000/api/v1/parse \
   -H "Content-Type: application/json" \
   -d "{\"text\": \"Hutcheon, L. (2003). Rhetoric and competition. https://doi.org/10.1215/0961754x-9-1-42\"}"
@@ -39,7 +67,66 @@ expected output:
   ]
 }
 
-# Empty text → 400
+# Missing publication year (200)
+curl -X POST http://localhost:8000/api/v1/parse \
+  -H "Content-Type: application/json" \
+  -d "{\"text\": \"Author, A. Some title without year. https://doi.org/10.1234/example\"}"
+
+expected output:
+{
+  "count": 1,
+  "message": "Successfully parsed 1 reference(s).",
+  "references": [
+    {
+      "author": [
+        "Author, A"
+      ],
+      "doi": "10.1234/example",
+      "is_complete": true,
+      "missing_fields": [],
+      "publisher": null,
+      "title": "Some title without year",
+      "year": null
+    }
+  ]
+}
+
+# Multiple References (200)
+curl -X POST http://localhost:8000/api/v1/parse \
+  -H "Content-Type: application/json" \
+  -d "{\"text\": \"Hutcheon, L. (2003). Rhetoric and competition. https://doi.org/10.1215/0961754x-9-1-42\nSmith, J. (2020). An example paper. https://doi.org/10.1234/example\"}"
+
+expected output:
+{
+  "count": 2,
+  "message": "Successfully parsed 2 reference(s).",
+  "references": [
+    {
+      "author": [
+        "Hutcheon, L."
+      ],
+      "doi": "10.1215/0961754x-9-1-42",
+      "is_complete": true,
+      "missing_fields": [],
+      "publisher": null,
+      "title": "Rhetoric and competition",
+      "year": 2003
+    },
+    {
+      "author": [
+        "Smith, J."
+      ],
+      "doi": "10.1234/example",
+      "is_complete": true,
+      "missing_fields": [],
+      "publisher": null,
+      "title": "An example paper",
+      "year": 2020
+    }
+  ]
+}
+
+# Empty text (400)
 curl -X POST http://localhost:8000/api/v1/parse \
   -H "Content-Type: application/json" \
   -d "{\"text\": \"\"}"
@@ -49,7 +136,7 @@ expected output:
   "error": "Input text cannot be empty"
 }
 
-# Missing field → 400
+# Missing field (400)
 curl -X POST http://localhost:8000/api/v1/parse \
   -H "Content-Type: application/json" \
   -d "{}"
@@ -59,7 +146,7 @@ expected output:
   "error": "Missing required field: 'text'"
 }
 
-# Empty text → 400
+# Empty text (400)
 curl -X POST http://localhost:8000/api/v1/parse \
   -H "Content-Type: application/json" \
   -d "{\"text\": \"\"}"
@@ -69,7 +156,7 @@ expected output:
   "error": "Input text cannot be empty"
 }
 
-# Missing field → 400
+# Missing field (400)
 curl -X POST http://localhost:8000/api/v1/parse \
   -H "Content-Type: application/json" \
   -d "{}"
@@ -79,6 +166,130 @@ expected outputL
   "error": "Missing required field: 'text'"
 }
 
-# Oversized (example) → 413
-# (send a very long string)
+# Invalid Json (400)
+curl -X POST http://localhost:8000/api/v1/parse \
+  -H "Content-Type: application/json" \
+  -d "invalid json"
 
+expected result:
+{
+  "error": "Invalid JSON body"
+}
+
+# Wrong content type (400)
+curl -X POST http://localhost:8000/api/v1/parse \
+  -H "Content-Type: text/plain" \
+  -d "Author, A. (2020). Example title."
+
+expected result:
+{
+  "error": "Content-Type must be application/json"
+}
+
+# Text isn't a string (400)
+curl -X POST http://localhost:8000/api/v1/parse \
+  -H "Content-Type: application/json" \
+  -d "{\"text\": 12345}"
+
+expected output:
+{
+  "error": "'text' must be a string"
+}
+
+# Only whitespace (400)
+curl -X POST http://localhost:8000/api/v1/parse \
+  -H "Content-Type: application/json" \
+  -d "{\"text\": \"     \"}"
+
+expected result:
+{
+  "error": "Input text cannot be empty"
+}
+
+# Oversized (413)
+curl -X POST http://localhost:8000/api/v1/parse \
+  -H "Content-Type: application/json" \
+  --data-binary @large_request.json
+
+expected result:
+{
+  "error": "Input too large. Maximum allowed length is 50000 characters."
+}
+
+# ----------------------------------------------------------------------
+# Testing: Export 
+# ----------------------------------------------------------------------
+
+# Export reference (200)
+curl -X POST http://localhost:8000/api/v1/export \
+  -H "Content-Type: application/json" \
+  -d "{\"references\": [{\"author\": [\"Hutcheon, L.\"], \"title\": \"Rhetoric and competition\", \"doi\": \"10.1215/0961754x-9-1-42\", \"year\": 2003, \"publisher\": \"Common Knowledge\"}]}"
+
+expected output:
+{
+  "bibliography": "Hutcheon, L. (2003). Rhetoric and competition. Common Knowledge. https://doi.org/10.1215/0961754x-9-1-42",
+  "count": 1
+}
+
+# Export multiple (200)
+curl -X POST http://localhost:8000/api/v1/export \
+  -H "Content-Type: application/json" \
+  -d "{\"references\": [{\"author\": [\"Hutcheon, L.\"], \"title\": \"Rhetoric and competition\", \"doi\": \"10.1215/0961754x-9-1-42\", \"year\": 2003, \"publisher\": \"Common Knowledge\"}, {\"author\": [\"Smith, J. A.\", \"Doe, R. B.\"], \"title\": \"An example paper\", \"doi\": \"10.1234/example\", \"year\": 2020}]}"
+
+expected output:
+{
+  "bibliography": "Hutcheon, L. (2003). Rhetoric and competition. Common Knowledge. https://doi.org/10.1215/0961754x-9-1-42\n\nSmith, J. A., & Doe, R. B. (2020). An example paper. https://doi.org/10.1234/example",
+  "count": 2
+}
+
+# Export missing year (200)
+curl -X POST http://localhost:8000/api/v1/export \
+  -H "Content-Type: application/json" \
+  -d "{\"references\": [{\"author\": [\"Author, A.\"], \"title\": \"Some title\", \"doi\": \"10.1234/example\"}]}"
+
+expected output:
+{
+  "bibliography": "Author, A. (n.d.). Some title. https://doi.org/10.1234/example",
+  "count": 1
+}
+
+# Export with numbered references (200)
+curl -X POST http://localhost:8000/api/v1/export \
+  -H "Content-Type: application/json" \
+  -d "{\"references\": [{\"author\": [\"Hutcheon, L.\"], \"title\": \"Rhetoric and competition\", \"doi\": \"10.1215/0961754x-9-1-42\", \"year\": 2003}], \"numbered\": true}"
+
+expected output:
+{
+  "bibliography": "1. Hutcheon, L. (2003). Rhetoric and competition. https://doi.org/10.1215/0961754x-9-1-42",
+  "count": 1
+}
+
+# Missing references field (400)
+curl -X POST http://localhost:8000/api/v1/export \
+  -H "Content-Type: application/json" \
+  -d "{}"
+
+expected output:
+{
+  "error": "Missing 'references' field in JSON body."
+}
+
+
+# Empty references field (400)
+curl -X POST http://localhost:8000/api/v1/export \
+  -H "Content-Type: application/json" \
+  -d "{\"references\": []}"
+
+expected output:
+{
+  "error": "No references provided for export."
+}
+
+# Reference is not a list (400)
+curl -X POST http://localhost:8000/api/v1/export \
+  -H "Content-Type: application/json" \
+  -d "{\"references\": \"invalid\"}"
+
+{
+  "error": "No references provided for export."
+}
