@@ -1,16 +1,9 @@
 import { useEffect, useRef } from 'react'
 import Button from '../components/Button.jsx'
 import { normalizeResults } from '../utils/resultsUtils.js' 
-
+import { STATUS_LABELS } from '../utils/status.js'
+import { StatusBadge } from '../components/StatusBadge.jsx'
 // Receives the same props the real page will: references, results and onBack.
-
-const STATUS_LABELS = {
-  confirmed_match: 'Confirmed match',
-  possible_match: 'Possible match',
-  mismatch: 'Mismatch',
-  not_located: 'Not located',
-  verification_unavailable: 'Verification unavailable',
-}
 
 function ResultsPage({ references, results, onBack }) {
   const headingRef = useRef(null)
@@ -39,7 +32,7 @@ function ResultsPage({ references, results, onBack }) {
       <ul>
         {items.map((item, index) => (
           <li key={item.referenceId || index}>
-            <strong>{STATUS_LABELS[item.status] || 'Unknown status'}</strong>:{' '}
+            <StatusBadge status={item.status} />:{' '}
             {item.title}
             {Array.isArray(item.flags) && item.flags.length > 0 && ` (${item.flags.join(', ')})`}
           </li>
