@@ -65,18 +65,17 @@ def test_parse_output_example(client):
     assert len(data["references"]) == 2
 
     ref1 = data["references"][0]
-    assert ref1["authors"] == ["Hutcheon, L."]
+    assert ref1["author"] == ["Hutcheon, L."]
     assert "Rhetoric and competition" in ref1["title"]
     assert ref1["doi"] == "10.1215/0961754x-9-1-42"
     assert ref1["year"] == 2003
     assert ref1["is_complete"] is True
     assert ref1["missing_fields"] == []
-    assert "raw_text" in ref1
 
     ref2 = data["references"][1]
-    assert len(ref2["authors"]) == 2
-    assert "Smith" in ref2["authors"][0]
-    assert "Doe" in ref2["authors"][1]
+    assert len(ref2["author"]) == 2
+    assert "Smith" in ref2["author"][0]
+    assert "Doe" in ref2["author"][1]
     assert ref2["doi"] == "10.1234/example.2020"
     assert ref2["year"] == 2020
     assert ref2["is_complete"] is True
@@ -124,7 +123,7 @@ def test_export_success(client):
     payload = {
         "references": [
             {
-                "authors": ["Hutcheon, L."],
+                "author": ["Hutcheon, L."],
                 "title": "Rhetoric and competition",
                 "doi": "10.1215/0961754x-9-1-42",
                 "year": 2003,
@@ -151,7 +150,7 @@ def test_export_numbered(client):
     payload = {
         "references": [
             {
-                "authors": ["Author, A."],
+                "author": ["Author, A."],
                 "title": "Test title",
                 "doi": "10.1234/test",
                 "year": 2021,
@@ -182,7 +181,7 @@ def test_export_missing_references_field(client):
 # ----------------------------------------------------------------------
 
 def test_parse_incomplete_reference(client):
-    """Reference missing authors or title should still be returned but marked incomplete."""
+    """Reference missing author or title should still be returned but marked incomplete."""
     text = "Only Title Here. (2019). https://doi.org/10.9999/incomplete"
     response = client.post("/api/v1/parse", json={"text": text})
     assert response.status_code == 200
@@ -212,19 +211,19 @@ def test_parse_missing_year(client):
 
     ref = response.get_json()["references"][0]
     assert ref["year"] is None
-    # Still complete if authors + title + doi exist
+    # Still complete if author + title + doi exist
     assert "year" not in ref["missing_fields"]
 
 
-def test_parse_two_authors(client):
+def test_parse_two_author(client):
     text = "Smith, J. A., & Doe, R. B. (2020). An example paper. Journal of Examples. doi:10.1234/example.2020"
     response = client.post("/api/v1/parse", json={"text": text})
     assert response.status_code == 200
 
     ref = response.get_json()["references"][0]
-    assert len(ref["authors"]) == 2
-    assert "Smith" in ref["authors"][0]
-    assert "Doe" in ref["authors"][1]
+    assert len(ref["author"]) == 2
+    assert "Smith" in ref["author"][0]
+    assert "Doe" in ref["author"][1]
     assert ref["is_complete"] is True
 
 
@@ -254,13 +253,13 @@ def test_export_incomplete_reference(client):
     payload = {
         "references": [
             {
-                "authors": [],
+                "author": [],
                 "title": "Only a title",
                 "doi": "",
                 "year": None,
                 "publisher": None,
                 "is_complete": False,
-                "missing_fields": ["authors", "doi"],
+                "missing_fields": ["author", "doi"],
             }
         ]
     }
@@ -275,7 +274,7 @@ def test_export_missing_year(client):
     payload = {
         "references": [
             {
-                "authors": ["Author, A."],
+                "author": ["Author, A."],
                 "title": "Title without year",
                 "doi": "10.1234/test",
                 "year": None,
@@ -289,11 +288,11 @@ def test_export_missing_year(client):
     assert "(n.d.)." in response.get_json()["bibliography"]
 
 
-def test_export_multiple_authors(client):
+def test_export_multiple_author(client):
     payload = {
         "references": [
             {
-                "authors": ["Smith, J. A.", "Doe, R. B.", "Roe, C."],
+                "author": ["Smith, J. A.", "Doe, R. B.", "Roe, C."],
                 "title": "Multi author paper",
                 "doi": "10.1234/multi",
                 "year": 2022,
@@ -312,7 +311,7 @@ def test_export_no_publisher(client):
     payload = {
         "references": [
             {
-                "authors": ["Author, A."],
+                "author": ["Author, A."],
                 "title": "Title only",
                 "doi": "10.1234/xyz",
                 "year": 2020,

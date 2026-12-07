@@ -7,13 +7,13 @@ class Reference:
     """
     Structured representation of a bibliographic reference.
     
-    Required fields: authors, title, doi
+    Required fields: author, title, doi
     Optional fields: year, publisher
     """
 
     def __init__(
         self,
-        authors: List[str],
+        author: List[str],
         title: str,
         doi: str,
         year: Optional[int] = None,
@@ -21,7 +21,7 @@ class Reference:
         raw_text: Optional[str] = None,
     ):
         # Basic cleaning
-        self.authors = [a.strip() for a in authors if a and a.strip()]
+        self.author = [a.strip() for a in author if a and a.strip()]
         self.title = title.strip() if title else ""
         self.doi = self._normalize_doi(doi)
         self.year = year
@@ -32,13 +32,13 @@ class Reference:
     # Validation helpers
     # ------------------------------------------------------------------
     def is_complete(self) -> bool:
-        """A reference is considered complete when it has authors, title and DOI."""
-        return bool(self.authors) and bool(self.title) and bool(self.doi)
+        """A reference is considered complete when it has author, title and DOI."""
+        return bool(self.author) and bool(self.title) and bool(self.doi)
 
     def missing_fields(self) -> List[str]:
         missing = []
-        if not self.authors:
-            missing.append("authors")
+        if not self.author:
+            missing.append("author")
         if not self.title:
             missing.append("title")
         if not self.doi:
@@ -62,7 +62,7 @@ class Reference:
     def to_dict(self) -> dict:
         """Useful for JSON serialization (API responses)."""
         return {
-            "authors": self.authors,
+            "author": self.author,
             "title": self.title,
             "doi": self.doi,
             "year": self.year,
@@ -73,7 +73,7 @@ class Reference:
 
     def __repr__(self) -> str:
         return (
-            f"Reference(authors={self.authors!r}, title={self.title!r}, "
+            f"Reference(author={self.author!r}, title={self.title!r}, "
             f"doi={self.doi!r}, year={self.year}, publisher={self.publisher!r})"
         )
 
@@ -81,7 +81,7 @@ class Reference:
         if not isinstance(other, Reference):
             return NotImplemented
         return (
-            self.authors == other.authors
+            self.author == other.author
             and self.title == other.title
             and self.doi == other.doi
             and self.year == other.year
@@ -94,7 +94,7 @@ class Reference:
 # ------------------------------------------------------------------
 if __name__ == "__main__":
     ref = Reference(
-        authors=["Hutcheon, L."],
+        author=["Hutcheon, L."],
         title="Rhetoric and Competition",
         doi="10.1215/0961754x-9-1-42",
         year=2003,

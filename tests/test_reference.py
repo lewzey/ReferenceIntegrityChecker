@@ -4,13 +4,13 @@ from reference import Reference
 
 def test_full_reference():
     ref = Reference(
-        authors=["Hutcheon, L."],
+        author=["Hutcheon, L."],
         title="Rhetoric and Competition",
         doi="10.1215/0961754x-9-1-42",
         year=2003,
         publisher="Common Knowledge",
     )
-    assert ref.authors == ["Hutcheon, L."]
+    assert ref.author == ["Hutcheon, L."]
     assert ref.title == "Rhetoric and Competition"
     assert ref.doi == "10.1215/0961754x-9-1-42"
     assert ref.year == 2003
@@ -21,7 +21,7 @@ def test_full_reference():
 
 def test_partial_reference_missing_year_and_publisher():
     ref = Reference(
-        authors=["Hutcheon, L.", "Sickly, T."],
+        author=["Hutcheon, L.", "Sickly, T."],
         title="Rhetoric and Competition",
         doi="10.1215/0961754x-9-1-42",
     )
@@ -33,17 +33,17 @@ def test_partial_reference_missing_year_and_publisher():
 
 def test_incomplete_missing_authors():
     ref = Reference(
-        authors=[],
+        author=[],
         title="Some Title",
         doi="10.1234/example",
     )
     assert ref.is_complete() is False
-    assert "authors" in ref.missing_fields()
+    assert "author" in ref.missing_fields()
 
 
 def test_incomplete_missing_title():
     ref = Reference(
-        authors=["Author, A."],
+        author=["Author, A."],
         title="",
         doi="10.1234/example",
     )
@@ -53,7 +53,7 @@ def test_incomplete_missing_title():
 
 def test_incomplete_missing_doi():
     ref = Reference(
-        authors=["Author, A."],
+        author=["Author, A."],
         title="Some Title",
         doi="",
     )
@@ -70,19 +70,19 @@ def test_doi_normalization():
         ("  DOI: 10.1234/abc  ", "10.1234/abc"),
     ]
     for raw, expected in cases:
-        ref = Reference(authors=["A"], title="T", doi=raw)
+        ref = Reference(author=["A"], title="T", doi=raw)
         assert ref.doi == expected
 
 
 def test_to_dict():
     ref = Reference(
-        authors=["Author, A."],
+        author=["Author, A."],
         title="Test Title",
         doi="10.9999/test",
         year=2020,
     )
     d = ref.to_dict()
-    assert d["authors"] == ["Author, A."]
+    assert d["author"] == ["Author, A."]
     assert d["title"] == "Test Title"
     assert d["doi"] == "10.9999/test"
     assert d["year"] == 2020

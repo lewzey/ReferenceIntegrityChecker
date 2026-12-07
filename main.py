@@ -18,26 +18,32 @@ MAX_REFERENCES = 100
 # Helper functions
 # ----------------------------------------------------------------------
 def reference_to_dict(ref: Reference) -> Dict[str, Any]:
+    missing = []
+    if not ref.author:
+        missing.append("author")
+    if not ref.title:
+        missing.append("title")
+    if not ref.doi:
+        missing.append("doi")
+
     return {
-        "authors": ref.authors,
+        "author": ref.author,
         "title": ref.title,
         "doi": ref.doi,
         "year": ref.year,
         "publisher": ref.publisher,
-        "is_complete": ref.is_complete(),
-        "missing_fields": ref.missing_fields(),
-        "raw_text": ref.raw_text,
+        "is_complete": len(missing) == 0,
+        "missing_fields": missing,
     }
 
 
 def dict_to_reference(data: Dict[str, Any]) -> Reference:
     return Reference(
-        authors=data.get("authors", []),
+        author=data.get("author", []),
         title=data.get("title", ""),
         doi=data.get("doi", ""),
         year=data.get("year"),
         publisher=data.get("publisher"),
-        raw_text=data.get("raw_text"),
     )
 
 def error_response(message: str, status_code: int = 400):

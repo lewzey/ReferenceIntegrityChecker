@@ -32,45 +32,15 @@ TITLE_AFTER_YEAR = re.compile(
 def split_references(text: str) -> List[str]:
     """
     Split a pasted bibliography into individual reference strings.
-    Strategy:
-    1. Normalize line endings
-    2. Split on blank lines
-    3. If that produces only one block, try splitting on lines that look like
-       the start of a new APA reference.
+    Expects one reference per line.
     """
     if not text or not text.strip():
         return []
 
-    # Normalize
     text = text.replace("\r\n", "\n").replace("\r", "\n").strip()
-
-    # First try: blank-line separated
-    blocks = [b.strip() for b in re.split(r"\n\s*\n", text) if b.strip()]
-
-    if len(blocks) > 1:
-        return blocks
-
-    # Fallback: split on lines that look like “Author, A. (Year).”
-    lines = text.split("\n")
-    current = []
-    references = []
-
-    for line in lines:
-        line = line.strip()
-        if not line:
-            continue
-
-        # Does this line look like the start of a new reference?
-        if current and APA_START.match(line):
-            references.append(" ".join(current).strip())
-            current = [line]
-        else:
-            current.append(line)
-
-    if current:
-        references.append(" ".join(current).strip())
-
-    return references
+    
+    # One reference per line
+    return [line.strip() for line in text.split("\n") if line.strip()]
 
 
 def extract_doi(text: str) -> str:
@@ -91,25 +61,25 @@ def extract_year(text: str) -> Optional[int]:
     return None
 
 
-def clean_authors(authors_raw: str) -> List[str]:
+def clean_author(author: str) -> List[str]:
     """
     Turn an APA author string into a clean list of "Last, F. M." entries.
     Handles:
       - Single author:     Hutcheon, L.
-      - Two authors:       Smith, J. A., & Doe, R. B.
-      - Multiple authors:  Smith, J. A., Doe, R. B., & Roe, C.
+      - Two author:       Smith, J. A., & Doe, R. B.
+      - Multiple author:  Smith, J. A., Doe, R. B., & Roe, C.
     """
-    if not authors_raw:
+    if not author:
         return []
 
     # Normalize the final ampersand
-    authors_raw = authors_raw.replace(" & ", ", ")
-    authors_raw = authors_raw.replace(" and ", ", ")
+    author = author.replace(" & ", ", ")
+    author = author.replace(" and ", ", ")
 
     # Split on commas
-    parts = [p.strip() for p in authors_raw.split(",") if p.strip()]
+    parts = [p.strip() for p in author.split(",") if p.strip()]
 
-    authors = []
+    author = []
     i = 0
     while i < len(parts):
         # Last name is usually the current part
@@ -125,22 +95,22 @@ def clean_authors(authors_raw: str) -> List[str]:
                 i += 1
 
         if initials:
-            authors.append(f"{last}, {initials}")
+            author.append(f"{last}, {initials}")
         else:
-            authors.append(last)
+            author.append(last)
         i += 1
 
-    return authors
+    return author
 
-def extract_authors_and_title(text: str) -> Tuple[List[str], str]:
+def extract_author_and_title(text: str) -> Tuple[List[str], str]:
     """
-    Extract authors and title from a typical APA 7 reference string.
+    Extract author and title from a typical APA 7 reference string.
     Stops the title before the journal / publisher / DOI.
     """
-    authors: List[str] = []
+    author: List[str] = []
     title = ""
 
-    # Main APA pattern: Authors (Year). Title. Journal...
+    # Main APA pattern: author (Year). Title. Journal...
     m = re.match(
         r"^(.+?)\s*\(\d{4}[a-z]?\)\.\s*(.+?)(?:\.\s+[A-Z]|\.\s*(?:https?://|doi:)|$)",
         text,
@@ -148,16 +118,16 @@ def extract_authors_and_title(text: str) -> Tuple[List[str], str]:
     )
 
     if m:
-        authors_raw = m.group(1).strip()
+        author = m.group(1).strip()
         title = m.group(2).strip()
-        authors = clean_authors(authors_raw)
-        return authors, title
+        author = clean_author(author)
+        return author, title
 
     # Fallback
     year_match = YEAR_PATTERN.search(text)
     if year_match:
-        authors_part = text[: year_match.start()].strip(" .")
-        authors = clean_authors(authors_part)
+        author_part = text[: year_match.start()].strip(" .")
+        author = clean_author(author_part)
 
         after = text[year_match.end() :].lstrip(". ")
         # Stop at journal-like text or DOI
@@ -169,17 +139,17 @@ def extract_authors_and_title(text: str) -> Tuple[List[str], str]:
         if title_match:
             title = title_match.group(1).strip()
 
-    return authors, title
+    return author, title
 
 def parse_single_reference(raw: str) -> Reference:
     """Parse one reference string into a Reference object."""
     raw = raw.strip()
     if not raw:
-        return Reference(authors=[], title="", doi="", raw_text=raw)
+        return Reference(author=[], title="", doi="", raw_text=raw)
 
     doi = extract_doi(raw)
     year = extract_year(raw)
-    authors, title = extract_authors_and_title(raw)
+    author, title = extract_author_and_title(raw)
 
     # Clean title: remove any trailing DOI fragment that leaked in
     if doi and doi in title:
@@ -202,7 +172,7 @@ def parse_single_reference(raw: str) -> Reference:
             publisher = candidate
 
     return Reference(
-        authors=authors,
+        author=author,
         title=title,
         doi=doi,
         year=year,

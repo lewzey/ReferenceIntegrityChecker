@@ -3,25 +3,25 @@ from typing import List, Optional
 from reference import Reference
 
 
-def format_authors_apa(authors: List[str]) -> str:
+def format_author_apa(author: List[str]) -> str:
     """
-    Format a list of authors into APA 7 style.
+    Format a list of author into APA 7 style.
     Examples:
       ["Hutcheon, L."]                    → "Hutcheon, L."
       ["Smith, J. A.", "Doe, R. B."]      → "Smith, J. A., & Doe, R. B."
       ["A", "B", "C"]                     → "A, B., & C."
     """
-    if not authors:
+    if not author:
         return ""
 
-    if len(authors) == 1:
-        return authors[0]
+    if len(author) == 1:
+        return author[0]
 
-    if len(authors) == 2:
-        return f"{authors[0]}, & {authors[1]}"
+    if len(author) == 2:
+        return f"{author[0]}, & {author[1]}"
 
-    # 3 or more authors
-    return ", ".join(authors[:-1]) + f", & {authors[-1]}"
+    # 3 or more author
+    return ", ".join(author[:-1]) + f", & {author[-1]}"
 
 
 def format_reference_apa(ref: Reference) -> str:
@@ -30,10 +30,10 @@ def format_reference_apa(ref: Reference) -> str:
     """
     parts = []
 
-    # Authors
-    authors_str = format_authors_apa(ref.authors)
-    if authors_str:
-        parts.append(authors_str)
+    # author
+    author_str = format_author_apa(ref.author)
+    if author_str:
+        parts.append(author_str)
 
     # Year
     if ref.year:
