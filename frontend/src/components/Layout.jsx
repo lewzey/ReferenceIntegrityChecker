@@ -28,11 +28,12 @@ function Layout({ children }) {
       </main>
 
       <footer className="layout-footer">
-        <div className="layout-container">
+        <div className="layout-container layout-footer-inner">
           <p>
             Results help you review your citations. They do not prove a reference is genuine or
             fabricated.
           </p>
+          <p className="layout-footer-meta">Metadata from Crossref · APA 7</p>
         </div>
       </footer>
     </div>

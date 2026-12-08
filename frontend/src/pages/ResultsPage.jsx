@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Button from '../components/Button.jsx'
 import { normalizeResults } from '../utils/resultsUtils.js' 
 import   ResultCard  from '../components/ResultCard.jsx'
+import './ResultsPage.css'
 // Receives the same props the real page will: references, results and onBack.
 
 function ResultsPage({ references, results, onBack }) {
@@ -26,15 +27,15 @@ function ResultsPage({ references, results, onBack }) {
 
 
   return (
-    <section aria-labelledby="results-heading">
+    <section className="results" aria-labelledby="results-heading">
       <h1 id="results-heading" ref={headingRef} tabIndex={-1}>
         Results
       </h1>
-      <p>
+      <p className="results-summary">
         {results.length} reference{results.length === 1 ? '' : 's'} checked. 
       </p>
 
-      <ol>
+      <ol className="results-list">
         {items.map((item, index) => (
           <ResultCard key={item.id} 
           item={item} 

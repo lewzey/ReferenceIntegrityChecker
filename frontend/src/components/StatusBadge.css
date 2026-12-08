@@ -1,15 +1,16 @@
 .status-badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  background: var(--color-surface);
-  /* The border follows the text colour, so each status only sets "color" below */
-  border: 1px solid currentColor;
-  border-radius: var(--radius);
-  font-size: var(--font-size-sm);
+  gap: 0.35rem;
+  padding: 0.125rem 0.625rem;
+  /* Border and background follow the text colour, so each status only sets "color" below */
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  background: color-mix(in srgb, currentColor 8%, white);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.5;
+  white-space: nowrap;
 }
 
 .status-badge-icon {
