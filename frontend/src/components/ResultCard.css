@@ -1,0 +1,62 @@
+.result-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+
+.result-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.result-number {
+  color: var(--color-text-muted);
+}
+
+.result-title {
+  font-size: var(--font-size-base);
+  margin: var(--space-2) 0 var(--space-1);
+}
+
+/* The backend's one-line explanation of the result */
+.result-message {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.result-fields {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.result-fields dt {
+  color: var(--color-text-muted);
+}
+
+.result-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.result-missing {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+@media (max-width: 480px) {
+  .result-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .result-fields dd {
+    margin-bottom: var(--space-2);
+  }
+}
