@@ -1,0 +1,42 @@
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface);
+  /* The border follows the text colour, so each status only sets "color" below */
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.status-badge-icon {
+  font-weight: 700;
+}
+
+/* Colour is only a bonus: the icon and the label already say what the status is */
+.status-badge-confirmed_match {
+  color: var(--status-confirmed);
+}
+
+.status-badge-possible_match {
+  color: var(--status-possible);
+}
+
+.status-badge-mismatch {
+  color: var(--status-mismatch);
+}
+
+.status-badge-not_located {
+  color: var(--status-not-located);
+}
+
+.status-badge-verification_unavailable {
+  color: var(--status-unavailable);
+}
+
+.status-badge-unknown {
+  color: var(--color-text-muted);
+}

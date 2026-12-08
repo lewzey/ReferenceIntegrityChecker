@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Layout from './components/Layout.jsx'
 import SubmissionPage from './pages/SubmissionPage.jsx'
-import ResultsPage from './pages/ResultsPlaceholder.jsx' // Gabriel will switch when implemented
+import ResultsPage from './pages/ResultsPage.jsx' 
 
 // Has the verification results and switches between the two pages.
 function App() {
