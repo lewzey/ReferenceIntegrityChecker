@@ -16,7 +16,7 @@ import {
 import './SubmissionPage.css'
 
 // Page where user pastes their bibliography and submits it.
-// onVerified({ references, results }) hands the results to the results page.
+// onVerified({ references, results }) sends the results over to the results page.
 function SubmissionPage({ onVerified }) {
   const [text, setText] = useState('')
   const [error, setError] = useState(null)
@@ -55,7 +55,7 @@ function SubmissionPage({ onVerified }) {
     if (result.error) {
       resetFeedback()
       setError(result.error)
-      inputRef.current.focus() // Screen readers then read the error out
+      inputRef.current.focus() 
       return
     }
 

@@ -6,7 +6,7 @@ export const MAX_REFERENCES = 100
 
 // A year in brackets, e.g. (2015), (2020a), (2020, March 5) or (n.d.).
 // Only 16xx-20xx so issue numbers like 521(7553) do not count as a year.
-const APA_YEAR = /\(((1[6-9]|20)\d{2}[a-z]?|n\.d\.)[^)]*\)/i
+const APA_YEAR = /\(((1[6-9]|20)\d{2}[a-z]?|n\.d\.)[^)]*\)/i // this is a regular expression!
 
 // One reference per line. Blank lines are ignored.
 export function splitReferences(text) {
@@ -59,7 +59,7 @@ export function validateReferences(text) {
   if (missingYear.length > 0) {
     const plural = missingYear.length > 1
     warnings.push(
-      `Reference${plural ? 's' : ''} ${formatList(missingYear)} ${plural ? 'have' : 'has'} no year in brackets, such as (2020). ${plural ? 'They' : 'It'} may not be in APA 7 format, or may have been split across two lines.`,
+      `Reference${plural ? 's' : ''} ${formatList(missingYear)} ${plural ? 'have' : 'has'} no valid year in brackets, such as (2020). ${plural ? 'They' : 'It'} may not be in APA 7 format, or may have been split across two lines.`,
     )
   }
 
