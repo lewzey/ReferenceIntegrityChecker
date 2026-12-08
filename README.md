@@ -97,7 +97,7 @@ There has been AI assistance throughout the developement of this project.
   - Gave suggestions on which pieces of code could be made more efficient
 
 ### How AI-generated code was verified
-1. **Reading and understanding:** We read every generate code before committing, and asked for an explanation of anything unclear.
+1. **Reading and understanding:** We read every generated code before committing, and asked for an explanation of anything unclear.
 2. **Automated tests:** We planned,  created, and ran tests that we then asked for any missing details that we could have missed. 
 3. **Checking the tests themselves:** We broke the code on purpose (for example changing `>`
    to `>=` on the reference limit) and confirmed the matching test failed.
