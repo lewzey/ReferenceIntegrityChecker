@@ -5,6 +5,7 @@ from flask import Flask, request, jsonify
 from reference import Reference
 from parser import parse_bibliography
 from export import export_bibliography
+from externalBiblio import searchRef
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 100 * 1024
@@ -178,34 +179,102 @@ def parse_references():
 
 @app.post("/api/v1/export")
 def export_references():
+
+    # Validate JSON request
+    if not request.is_json:
+        return error_response(
+            "Content-Type must be application/json",
+            400
+        )
+
     data = request.get_json(silent=True)
 
-    if not data or "references" not in data:
-        return jsonify({"error": "Missing 'references' field in JSON body."}), 400
+    if not isinstance(data, dict):
+        return error_response("Invalid JSON body", 400)
+
+    if "references" not in data:
+        return error_response(
+            "Missing 'references' field in JSON body.",
+            400
+        )
 
     references_data = data["references"]
     numbered = data.get("numbered", False)
 
-    if not isinstance(references_data, list) or len(references_data) == 0:
-        return jsonify({"error": "No references provided for export."}), 400
+    if not isinstance(references_data, list) or not references_data:
+        return error_response(
+            "No references provided for export.",
+            400
+        )
+
+    if len(references_data) > MAX_REFERENCES:
+        return error_response(
+            f"Too many references. Maximum is {MAX_REFERENCES}.",
+            413
+        )
+
+    if not isinstance(numbered, bool):
+        return error_response("'numbered' must be a boolean.", 400)
 
     try:
-        refs = [dict_to_reference(item) for item in references_data]
-        bibliography = export_bibliography(refs, numbered=numbered)
-    except Exception as e:
-        return jsonify({"error": f"Failed to export bibliography: {str(e)}"}), 500
+        refs = []
+
+        # Go through every reference submitted by the user
+        for item in references_data:
+
+            if not isinstance(item, dict):
+                return error_response(
+                    "Each reference must be a JSON object.",
+                    400
+                )
+
+            # Convert dictionary into a Reference object
+            ref = dict_to_reference(item)
+
+            # Only search Crossref if author and title exist
+            if ref.author and ref.title and not ref.doi:
+
+                # Search external citation database
+                status, result = searchRef(ref)
+
+                if status == 200:
+                    # Replace original reference with Crossref result
+                    ref = result
+
+                elif status == 404:
+                    # No match found; keep original reference
+                    pass
+
+                else:
+                    # External database error
+                    return error_response(
+                        "External citation database is unavailable.",
+                        502
+                    )
+
+            # Add reference to final list
+            refs.append(ref)
+
+        # Export all updated references
+        bibliography = export_bibliography(
+            refs,
+            numbered=numbered
+        )
+
+    except Exception:
+        app.logger.exception("Bibliography export failed")
+        return error_response(
+            "Failed to export bibliography.",
+            500
+        )
 
     return jsonify({
         "bibliography": bibliography,
         "count": len(refs),
+        "references": [
+            reference_to_dict(ref) for ref in refs
+        ]
     }), 200
-
-@app.errorhandler(413)
-def request_too_large(error):
-    return error_response(
-        "Request body exceeds the maximum allowed size.",
-        413
-    )
 # ----------------------------------------------------------------------
 # Run the app
 # ----------------------------------------------------------------------

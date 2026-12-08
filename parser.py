@@ -195,7 +195,6 @@ def parse_single_reference(raw: str) -> Reference:
         doi=doi,
         year=year,
         publisher=publisher,
-        raw_text=raw,
     )
 
 

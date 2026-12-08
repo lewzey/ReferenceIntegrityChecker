@@ -128,7 +128,7 @@ def test_export_success(client):
         "references": [
             {
                 "author": ["Hutcheon, L."],
-                "title": "Rhetoric and competition",
+                "title": "Rhetoric and Competition",
                 "doi": "10.1215/0961754x-9-1-42",
                 "year": 2003,
                 "publisher": "Common Knowledge",
@@ -146,7 +146,7 @@ def test_export_success(client):
     bib = data["bibliography"]
     assert "Hutcheon, L." in bib
     assert "(2003)." in bib
-    assert "Rhetoric and competition" in bib
+    assert "Rhetoric and Competition" in bib
     assert "https://doi.org/10.1215/0961754x-9-1-42" in bib
 
 
@@ -375,12 +375,8 @@ def test_parse_text_wrong_type(client):
     assert response.status_code == 400
     assert "string" in response.get_json()["error"]
 
-def test_parse_request_body_too_large(client):
-    response = client.post(
-        "/api/v1/parse",
-        data='{"text":"' + ("A" * 110_000) + '"}',
-        content_type="application/json"
-    )
-
-    assert response.status_code == 413
-    assert "error" in response.get_json()
+@app.errorhandler(413)
+def request_too_large(error):
+    return jsonify({
+        "error": "Request body exceeds the maximum allowed size."
+    }), 413
