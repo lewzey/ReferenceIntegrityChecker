@@ -17,7 +17,8 @@ describe('splitReferences', () => {
   })
 })
 
-describe('validateReferences', () => {
+//Contains inputs that should return errors
+describe('validateReferences error', () => {
   it('returns error if no references are provided', () => {
     const text = ''
     const result = validateReferences(text)
@@ -57,7 +58,10 @@ describe('validateReferences', () => {
     expect(result.warnings).toEqual([])
     expect(result.references).toHaveLength(MAX_REFERENCES + 1)
   })
+})
 
+//Contains inputs that should return warnings
+describe('validateReferences warning', () => {
   it('returns a warning if any references are missing a year in brackets', () => {
     const text = 'Reference 1 (2020)\nReference 2\nReference 3 (2019)'
     const result = validateReferences(text)
@@ -107,7 +111,10 @@ describe('validateReferences', () => {
     ])
     expect(result.references).toEqual(['Reference 1 (1500)', 'Reference 2 (2019)'])
   })
+})
 
+// Any valid inputs
+describe('validateReferences valid', () => {
   it('returns no errors or warnings if all references are valid', () => {
     const text = 'Reference 1 (2020)\nReference 2 (2019)\nReference 3 (2018)'
     const result = validateReferences(text)
@@ -179,5 +186,44 @@ describe('validateReferences BVA', () => {
     const result = validateReferences(text)
     expect(result.error).toBeNull()
     expect(result.warnings).toHaveLength(1)
+  })
+})
+
+// Each type of reference should be accepted (Yasaman input)
+describe('validateReferences reference types', () => {
+  it('accepts a journal article with a DOI', () => {
+    const text = 'Hutcheon, L. (2003). Rhetoric and competition: Academic agonistics. Common Knowledge, 9(1), 42–49. https://doi.org/10.1215/0961754x-9-1-42'
+    const result = validateReferences(text)
+    expect(result.error).toBeNull()
+    expect(result.warnings).toEqual([])
+    expect(result.references).toEqual([text])
+  })
+
+  it('accepts a book with an edition and no DOI', () => {
+    const text = 'Goodfellow, I., Bengio, Y., & Courville, A. (2016). Deep learning (2nd ed.). MIT Press.'
+    const result = validateReferences(text)
+    expect(result.error).toBeNull()
+    expect(result.warnings).toEqual([])
+    expect(result.references).toEqual([text])
+  })
+
+  it('accepts a webpage with a full date and a URL', () => {
+    const text = 'World Health Organization. (2020, March 5). Coronavirus disease (COVID-19) advice for the public. https://www.who.int/emergencies/diseases/novel-coronavirus-2019/advice-for-public'
+    const result = validateReferences(text)
+    expect(result.error).toBeNull()
+    expect(result.warnings).toEqual([])
+    expect(result.references).toEqual([text])
+  })
+
+  it('accepts a list mixing all three types', () => {
+    const text = [
+      'Hutcheon, L. (2003). Rhetoric and competition: Academic agonistics. Common Knowledge, 9(1), 42–49.',
+      'Goodfellow, I., Bengio, Y., & Courville, A. (2016). Deep learning (2nd ed.). MIT Press.',
+      'World Health Organization. (2020, March 5). Coronavirus disease (COVID-19) advice for the public. https://www.who.int/',
+    ].join('\n')
+    const result = validateReferences(text)
+    expect(result.error).toBeNull()
+    expect(result.warnings).toEqual([])
+    expect(result.references).toHaveLength(3)
   })
 })
