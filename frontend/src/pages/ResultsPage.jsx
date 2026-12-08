@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Button from '../components/Button.jsx'
 import { normalizeResults } from '../utils/resultsUtils.js' 
 import   ResultCard  from '../components/ResultCard.jsx'
@@ -17,6 +17,13 @@ function ResultsPage({ references, results, onBack }) {
   }
     */
   const items = results.map((result) => normalizeResults(result, references));
+  const [edits, setEdits] = useState({})
+
+  function handleSave(id, values) {
+    console.log(edits);
+    setEdits((prev) => ({ ...prev, [id]: values }))
+  }
+
 
   return (
     <section aria-labelledby="results-heading">
@@ -24,13 +31,17 @@ function ResultsPage({ references, results, onBack }) {
         Results
       </h1>
       <p>
-        {results.length} reference{results.length === 1 ? '' : 's'} checked. The full results page
-        is being built separately.
+        {results.length} reference{results.length === 1 ? '' : 's'} checked. 
       </p>
 
       <ol>
         {items.map((item, index) => (
-          <ResultCard key={item.id} item={item} index={index} />
+          <ResultCard key={item.id} 
+          item={item} 
+          index={index} 
+          edit={edits[item.id]} 
+          onSave={(values) => handleSave(item.id, values)} />
+
         ))}
       </ol>
       <Button variant="secondary" onClick={onBack}>
@@ -39,5 +50,6 @@ function ResultsPage({ references, results, onBack }) {
     </section>
   )
 }
-
 export default ResultsPage
+
+
