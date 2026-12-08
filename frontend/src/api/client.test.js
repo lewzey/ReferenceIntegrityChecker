@@ -18,7 +18,7 @@ afterEach(() => {
 })
 
 describe('parseReferences', () => {
-  it('posts the text to /api/parse and returns the data', async () => {
+  it('posts the text to /api/v1/parse and returns the data', async () => {
     const fetchMock = vi.fn(() => jsonResponse(200, { references: [{ id: '1' }] }))
     vi.stubGlobal('fetch', fetchMock)
 
@@ -26,7 +26,7 @@ describe('parseReferences', () => {
 
     expect(data.references).toEqual([{ id: '1' }])
     const [url, options] = fetchMock.mock.calls[0]
-    expect(url).toBe('/api/parse')
+    expect(url).toBe('/api/v1/parse')
     expect(options.method).toBe('POST')
     expect(JSON.parse(options.body)).toEqual({ text: 'some text' })
   })
@@ -101,14 +101,14 @@ describe('parseReferences', () => {
 })
 
 describe('verifyReferences', () => {
-  it('posts the references to /api/verify and returns the results', async () => {
+  it('posts the references to /api/v1/verify and returns the results', async () => {
     const fetchMock = vi.fn(() => jsonResponse(200, { results: [{ referenceId: '1' }] }))
     vi.stubGlobal('fetch', fetchMock)
 
     const data = await verifyReferences([{ id: '1', title: 'T' }])
 
     expect(data.results).toEqual([{ referenceId: '1' }])
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/verify')
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/verify')
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
       references: [{ id: '1', title: 'T' }],
     })

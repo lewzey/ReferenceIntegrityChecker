@@ -48,10 +48,10 @@ The project is a modular monolith: one React frontend and one Flask backend, wit
 
 | Endpoint | Purpose |
 | --- | --- |
-| `POST /api/parse` | Turns pasted text into structured references |
-| `POST /api/verify` | Looks up references on Crossref and compares them |
-| `POST /api/export` | Generates the corrected bibliography for download |
-| `GET /api/health` | Health check for deployment (optional) |
+| `POST /api/v1/parse` | Turns pasted text into structured references |
+| `POST /api/v1/verify` | Looks up references on Crossref and compares them |
+| `POST /api/v1/export` | Generates the corrected bibliography for download |
+| `GET /api/v1/health` | Health check for deployment |
 
 ## Repository structure
 
@@ -85,21 +85,3 @@ Other commands:
 | --- | --- |
 | `npm run build` | Builds the production version into `frontend/dist` |
 | `npm run lint` | Checks the code with oxlint |
-
-## Still to add
-
-- [ ] **Backend setup:** installing Python dependencies and running Flask (Persons 3, 4, 5)
-- [ ] **Configuration:** environment variables for the backend, such as the Crossref contact email (Person 4)
-- [ ] **Testing instructions:** running the frontend and backend tests (everyone)
-- [ ] **CI:** what GitHub Actions checks on each push and pull request (Person 4)
-- [ ] **API documentation:** request and response formats for each endpoint (Person 3 for parse and export, Person 5 for verify)
-- [ ] **Reference data model:** the fields of a reference and how missing values are shown (Person 3)
-- [ ] **Matching and statuses:** how references are matched, confidence rules and known limitations (Person 5)
-- [ ] **Architecture diagram** (Person 4)
-- [ ] **Privacy and data retention:** what is stored, what is sent to Crossref and what is deleted (Person 3)
-- [ ] **Hosting and deployment** instructions (Person 4)
-- [ ] **Maintaining and extending:** adding citation styles, input formats or metadata providers (everyone)
-- [ ] **Design decisions and trade-offs**, or a link to the design document (everyone)
-- [ ] **Prioritized feature list**, with what is out of scope (everyone)
-- [ ] **Team members and responsibilities**
-- [ ] **Use of AI tools**, if the course requires it to be disclosed

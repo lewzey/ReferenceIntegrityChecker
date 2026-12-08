@@ -64,7 +64,7 @@ async function postJson(path, body, timeoutMs) {
 export async function parseReferences(text) {
   const data = USE_MOCK
     ? await mockParseReferences(text)
-    : await postJson('/api/parse', { text }, PARSE_TIMEOUT_MS)
+    : await postJson('/api/v1/parse', { text }, PARSE_TIMEOUT_MS)
 
   if (!data || !Array.isArray(data.references)) {
     throw new ApiError('bad-response', 'The server sent a response that could not be read.')
@@ -82,7 +82,7 @@ export async function parseReferences(text) {
 export async function verifyReferences(references) {
   const data = USE_MOCK
     ? await mockVerifyReferences(references)
-    : await postJson('/api/verify', { references }, VERIFY_TIMEOUT_MS)
+    : await postJson('/api/v1/verify', { references }, VERIFY_TIMEOUT_MS)
 
   if (!data || !Array.isArray(data.results)) {
     throw new ApiError('bad-response', 'The server sent a response that could not be read.')
