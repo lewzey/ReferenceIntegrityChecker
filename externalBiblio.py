@@ -15,6 +15,10 @@ from reference import Reference
 # Future additions can add more biblios
 EXTERNAL_BIBLIO = 'https://api.crossref.org/v1/works'
 
+# Takes a reference and returns completed reference data
+# Input: referenceClass, potentially incomplete reference
+# Output: referenceClass, Completed reference with full fields
+# Currently search through crossref api
 def searchRef (ref:Reference):
     params = {
         "query.author": ref.author,
