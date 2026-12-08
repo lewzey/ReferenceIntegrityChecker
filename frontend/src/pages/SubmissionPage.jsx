@@ -17,7 +17,7 @@ import './SubmissionPage.css'
 
 // Page where user pastes their bibliography and submits it.
 // onVerified({ references, results }) sends the results over to the results page.
-function SubmissionPage({ onVerified }) {
+function SubmissionPage({ onVerified, homeCount = 0 }) {
   const [text, setText] = useState('')
   const [error, setError] = useState(null)
   const [warnings, setWarnings] = useState([])
@@ -39,6 +39,13 @@ function SubmissionPage({ onVerified }) {
       inputRef.current.focus()
     }
   }, [parsedReferences])
+
+  // Header title was clicked: show the text box again. The text itself is kept.
+  useEffect(() => {
+    if (homeCount === 0) return
+    resetFeedback()
+    setParsedReferences(null)
+  }, [homeCount])
 
   function resetFeedback() {
     setError(null)

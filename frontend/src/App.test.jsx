@@ -39,4 +39,81 @@ describe('App workflow', () => {
     expect(screen.getByRole('heading', { name: '1 reference found' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Results' })).not.toBeInTheDocument()
   })
+
+  it('header title returns to the main page with the user\'s work kept', async () => {
+    parseReferences.mockResolvedValue({
+      references: [{ id: '1', title: 'Deep learning', authors: ['LeCun, Y.'], year: 2015, missing_fields: [] }],
+    })
+    verifyReferences.mockResolvedValue({
+      results: [{ referenceId: '1', status: 'confirmed_match', flags: [] }],
+    })
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByLabelText('Reference list (APA 7)'))
+    await user.paste(REFERENCE)
+    await user.click(screen.getByRole('button', { name: 'Check references' }))
+    await user.click(await screen.findByRole('button', { name: 'Check against Crossref' }))
+    expect(await screen.findByRole('heading', { name: 'Results' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Reference Integrity Checker' }))
+    expect(screen.queryByRole('heading', { name: 'Results' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '1 reference found' })).not.toBeInTheDocument()
+
+    // Main page with the text box, and the pasted text is still there
+    expect(screen.getByLabelText('Reference list (APA 7)')).toHaveValue(REFERENCE)
+  })
+
+  it('copies the reference list, including edits, from the results page', async () => {
+    parseReferences.mockResolvedValue({
+      references: [
+        { id: '1', title: 'Deep learning', authors: ['LeCun, Y.'], year: 2015, raw_text: REFERENCE, missing_fields: [] },
+      ],
+    })
+    verifyReferences.mockResolvedValue({
+      results: [{ referenceId: '1', status: 'confirmed_match', flags: [] }],
+    })
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByLabelText('Reference list (APA 7)'))
+    await user.paste(REFERENCE)
+    await user.click(screen.getByRole('button', { name: 'Check references' }))
+    await user.click(await screen.findByRole('button', { name: 'Check against Crossref' }))
+    await screen.findByRole('heading', { name: 'Results' })
+
+    // Unedited: the pasted text is copied as it was
+    await user.click(screen.getByRole('button', { name: 'Copy reference list' }))
+    expect(await navigator.clipboard.readText()).toBe(REFERENCE)
+    expect(screen.getByText('Reference list copied, including your edits.')).toBeInTheDocument()
+
+    // Edited: the new details are copied
+    await user.click(screen.getByRole('button', { name: 'Edit reference 1' }))
+    await user.clear(screen.getByLabelText('Year'))
+    await user.type(screen.getByLabelText('Year'), '2016')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await user.click(screen.getByRole('button', { name: 'Copy reference list' }))
+    expect(await navigator.clipboard.readText()).toBe('LeCun, Y. (2016). Deep learning.')
+  })
+
+  it('tells the user when copying is blocked', async () => {
+    parseReferences.mockResolvedValue({
+      references: [{ id: '1', title: 'Deep learning', authors: ['LeCun, Y.'], year: 2015, missing_fields: [] }],
+    })
+    verifyReferences.mockResolvedValue({
+      results: [{ referenceId: '1', status: 'confirmed_match', flags: [] }],
+    })
+    const user = userEvent.setup()
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('blocked'))
+    render(<App />)
+
+    await user.click(screen.getByLabelText('Reference list (APA 7)'))
+    await user.paste(REFERENCE)
+    await user.click(screen.getByRole('button', { name: 'Check references' }))
+    await user.click(await screen.findByRole('button', { name: 'Check against Crossref' }))
+    await screen.findByRole('heading', { name: 'Results' })
+
+    await user.click(screen.getByRole('button', { name: 'Copy reference list' }))
+    expect(await screen.findByText(/Your browser blocked copying/)).toBeInTheDocument()
+  })
 })

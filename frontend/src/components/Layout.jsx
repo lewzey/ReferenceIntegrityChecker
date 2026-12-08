@@ -1,6 +1,13 @@
 import './Layout.css'
 
-function Layout({ children }) {
+function Layout({ children, onHome }) {
+  // Go back to the home page without reloading, so the user's work is kept
+  function handleHomeClick(event) {
+    event.preventDefault()
+    onHome?.()
+    window.scrollTo?.(0, 0)
+  }
+
   return (
     <div className="layout">
       <a href="#main-content" className="skip-link">
@@ -9,7 +16,11 @@ function Layout({ children }) {
 
       <header className="layout-header">
         <div className="layout-container layout-header-inner">
-          <p className="layout-title">Reference Integrity Checker</p>
+          <p className="layout-title">
+            <a href="/" onClick={handleHomeClick}>
+              Reference Integrity Checker
+            </a>
+          </p>
           <nav aria-label="Main">
             <ul className="layout-nav">
               <li>
