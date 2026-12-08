@@ -15,6 +15,13 @@ describe('splitReferences', () => {
     const result = splitReferences(text)
     expect(result).toEqual(expected)
   })
+
+  it('ignores lines that are only spaces', () => {
+    const text = 'Reference 1\n   \nReference 2'
+    const expected = ['Reference 1', 'Reference 2']
+    const result = splitReferences(text)
+    expect(result).toEqual(expected)
+  })
 })
 
 //Contains inputs that should return errors
@@ -100,6 +107,16 @@ describe('validateReferences warning', () => {
       'Reference 1 has no valid year in brackets, such as (2020). It may not be in APA 7 format, or may have been split across two lines.',
     ])
     expect(result.references).toEqual(['Reference 1 (invalid)', 'Reference 2 (2019)'])
+  })
+
+  it('returns a warning if the only number in brackets is an issue number, not a year', () => {
+    const text = 'Reference 1. Nature, 521(7553).\nReference 2 (2019)'
+    const result = validateReferences(text)
+    expect(result.error).toBeNull()
+    expect(result.warnings).toEqual([
+      'Reference 1 has no valid year in brackets, such as (2020). It may not be in APA 7 format, or may have been split across two lines.',
+    ])
+    expect(result.references).toEqual(['Reference 1. Nature, 521(7553).', 'Reference 2 (2019)'])
   })
 
   it('returns a warning if a reference has a year outside of the range', () => {

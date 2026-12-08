@@ -85,3 +85,21 @@ Other commands:
 | --- | --- |
 | `npm run build` | Builds the production version into `frontend/dist` |
 | `npm run lint` | Checks the code with oxlint |
+
+
+## AI Disclosure
+
+There has been AI assistance throughout the developement of this project. 
+- **Front-end**: 
+  - Assistance with website styling
+  - Assistance with overlooking test cases
+  - Explained concepts we were unfamiliar with
+  - Gave suggestions on which pieces of code could be made more efficient
+
+### How AI-generated code was verified
+1. **Reading and understanding:** We read every generate code before committing, and asked for an explanation of anything unclear.
+2. **Automated tests:** We planned,  created, and ran tests that we then asked for any missing details that we could have missed. 
+3. **Checking the tests themselves:** We broke the code on purpose (for example changing `>`
+   to `>=` on the reference limit) and confirmed the matching test failed.
+4. **Linting and building:** ran the linter and a production build with no errors.
+5. **Manual testing:** used the app in the browser, including every mock error.
