@@ -16,7 +16,10 @@ function PrivacyNotice() {
             </a>
             , a public bibliographic metadata service.
           </li>
-          <li>Nothing is kept after you close or refresh this page.</li>
+          <li>
+            Your text is kept only in this browser tab, so it survives a refresh. It is
+            cleared when you close the tab.
+          </li>
         </ul>
         <p>Do not paste confidential information you do not want shared with Crossref.</p>
       </details>

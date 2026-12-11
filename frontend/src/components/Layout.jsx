@@ -1,14 +1,7 @@
 import './Layout.css'
-import image from '/dist/assets/title_image.jpg';
+import image from '../assets/title_image.jpg';
 
-function Layout({ children, onHome }) {
-  // Go back to the home page without reloading, so the user's work is kept
-  function handleHomeClick(event) {
-    event.preventDefault()
-    onHome?.()
-    window.scrollTo?.(0, 0)
-  }
-
+function Layout({ children }) {
   return (
     <div className="layout">
       <a href="#main-content" className="skip-link">

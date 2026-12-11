@@ -16,7 +16,6 @@
   --color-primary-text: #FFFFFF;
   --color-accent: #58664F;         /* sage highlights */
   --color-accent-soft: #DCE2D5;
-  --color-header: rgba(232, 233, 225, 0.90);
   --color-link: #43573B;
   --color-ink: #252D23;            /* headings */
 
@@ -72,7 +71,6 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
   --space-10: 2.5rem;
-  --space-12: 3rem;
 
   /* Shape */
   --radius-sm: 2px;
@@ -82,7 +80,6 @@
   --max-width: 880px;
 
   /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(38, 48, 35, 0.05);
   --shadow-md: 0 4px 20px rgba(38, 48, 35, 0.08);
 
   /* Transitions and accessibility */
