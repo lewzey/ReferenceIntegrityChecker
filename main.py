@@ -6,6 +6,7 @@ from reference import Reference
 from parser import parse_bibliography
 from export import export_bibliography
 from externalBiblio import searchRef
+from verification import compareReference
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 100 * 1024
@@ -47,6 +48,27 @@ def dict_to_reference(data: Dict[str, Any]) -> Reference:
         year=data.get("year"),
         publisher=data.get("publisher"),
     )
+
+def unverified_result(ref: Reference) -> Dict[str, Any]:
+    return {
+        "status": "unverified",
+        "confidence": 0.0,
+        "mismatches": [],
+        "evidence": {},
+        "fields": {},
+        "source": {
+            "submitted": {
+                "author": ref.author,
+                "title": ref.title,
+                "doi": ref.doi,
+                "year": ref.year,
+                "publisher": ref.publisher,
+            },
+            "retrieved": None,
+        },
+        "url": None,
+        "explanation": "No external metadata verification was performed.",
+    }
 
 def error_response(message: str, status_code: int = 400):
     """Consistent error format used by all endpoints."""
@@ -177,10 +199,12 @@ def parse_references():
         "message": f"Successfully parsed {len(refs)} reference(s).",
     }), 200
 
+
+
 @app.post("/api/v1/export")
 def export_references():
 
-    # Validate JSON request
+    # 1. Validate JSON request
     if not request.is_json:
         return error_response(
             "Content-Type must be application/json",
@@ -218,8 +242,9 @@ def export_references():
 
     try:
         refs = []
+        verification_results = []
 
-        # Go through every reference submitted by the user
+        # 2. Process each submitted reference
         for item in references_data:
 
             if not isinstance(item, dict):
@@ -228,34 +253,61 @@ def export_references():
                     400
                 )
 
-            # Convert dictionary into a Reference object
+            # Convert dictionary into Reference object
             ref = dict_to_reference(item)
 
-            # Only search Crossref if author and title exist
+            # 3. Search Crossref only if DOI is missing
             if ref.author and ref.title and not ref.doi:
 
-                # Search external citation database
-                status, result = searchRef(ref)
+                try:
+                    status, result = searchRef(ref)
+
+                except Exception:
+                    app.logger.exception(
+                        "External citation database lookup failed"
+                    )
+                    return error_response(
+                        "External citation database is unavailable.",
+                        502
+                    )
 
                 if status == 200:
-                    # Replace original reference with Crossref result
+
+                    # Compare original reference with Crossref metadata
+                    verification = compareReference(ref, result)
+
+                    verification_results.append(verification)
+
+                    # Replace original with Crossref reference
                     ref = result
 
                 elif status == 404:
-                    # No match found; keep original reference
-                    pass
+
+                    # Keep original reference
+                    verification_results.append(
+                        unverified_result(ref)
+                    )
 
                 else:
+
                     # External database error
                     return error_response(
                         "External citation database is unavailable.",
                         502
                     )
 
-            # Add reference to final list
+            else:
+
+                # DOI already exists or insufficient metadata
+                # Skip Crossref and preserve original reference
+                verification_results.append(
+                    unverified_result(ref)
+                )
+
+            # 4. Add reference to final list
             refs.append(ref)
 
-        # Export all updated references
+        # 5. Export bibliography
         bibliography = export_bibliography(
             refs,
             numbered=numbered
@@ -268,13 +320,16 @@ def export_references():
             500
         )
 
+    # 6. Return bibliography and verification results
     return jsonify({
         "bibliography": bibliography,
         "count": len(refs),
         "references": [
             reference_to_dict(ref) for ref in refs
-        ]
+        ],
+        "verification": verification_results
     }), 200
+
 # ----------------------------------------------------------------------
 # Run the app
 # ----------------------------------------------------------------------
