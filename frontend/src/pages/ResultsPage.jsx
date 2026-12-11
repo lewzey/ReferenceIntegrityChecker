@@ -61,7 +61,19 @@ function ResultsPage({ references, results, onBack }) {
       <p className="results-summary">
         {results.length} reference{results.length === 1 ? '' : 's'} checked. 
       </p>
-
+      {total > 0 && (
+      <div className="results-tally">
+        <p>
+          {matched} of {total} reference{total === 1 ? '' : 's'} matched.
+        </p>
+        {trouble > 0 && (
+          <p className="results-trouble">
+            Trouble finding {trouble} reference{trouble === 1 ? '' : 's'}: some details are missing.
+          </p>
+        )}
+      </div>
+      )}
+      
       <ol className="results-list">
         {items.map((item, index) => (
           <ResultCard key={item.id} 
@@ -73,18 +85,6 @@ function ResultsPage({ references, results, onBack }) {
         ))}
       </ol>
 
-    {total > 0 && (
-    <div className="results-tally">
-      <p>
-        {matched} of {total} reference{total === 1 ? '' : 's'} matched.
-      </p>
-      {trouble > 0 && (
-        <p className="results-trouble">
-          Trouble finding {trouble} reference{trouble === 1 ? '' : 's'}: some details are missing.
-        </p>
-      )}
-    </div>
-)}
       <div className="results-actions">
         <Button onClick={handleCopy}>Copy reference list</Button>
         <Button variant="secondary" onClick={onBack}>
