@@ -95,4 +95,8 @@ describe('ResultsPage rendering', () => {
 
         expect(screen.getByRole('heading', { name: 'Results' })).toHaveFocus()
     });
+});
+
+describe ("Results page editing", () => {
+    
 })
