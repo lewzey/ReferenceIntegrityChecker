@@ -77,6 +77,8 @@
   flex: 1;
   padding-top: var(--space-12);
   padding-bottom: var(--space-12);
+  min-width: 0;
+  padding: var(--space-8);
 }
 
 .layout-main:focus {
@@ -125,4 +127,50 @@
 
 .skip-link:focus {
   top: var(--space-2);
+}
+
+/* Split up the layout so title goes to the left and content to the right */
+.layout-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3.5fr) minmax(0, 6fr);
+  min-height: 100vh;
+}
+
+.layout-hero {
+  background-color: var(--color-primary);
+  color: var(--color-primary-text);
+  padding: var(--space-10);
+  min-width: 0;
+  height: 100vh;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  position: sticky;
+  top: 0;
+  align-self: start;
+  overflow: hidden;
+  
+}
+
+.layout-hero h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 5vw, 7rem);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-primary-text);
+  translate: 0 -80px; /* can't use transform because of the background image */
+  animation: fadeUp 1.5s var(--ease) both;
+}
+
+.layout-main {
+  background-color: var(--color-bg);
+  padding: var(--space-10);
+  min-width: 0;
 }
