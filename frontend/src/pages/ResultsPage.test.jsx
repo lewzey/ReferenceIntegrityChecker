@@ -36,14 +36,14 @@ const REFERENCES = [
 ]
 
 const RESULTS = [
-    { referenceId: '1', status: 'confirmed_match', flags: [] },
-    { referenceID: '2', status: 'mismatch', flags: [] }
+    { referenceId: '1', status: 'confirmed_match', flags: [], message: 'Matched a Crossref record.' },
+    { referenceId: '2', status: 'mismatch', flags: [], message: 'The year differs from the Crossref record.'}
 ]
 
 function renderPage(props = {}){
     const user= userEvent.setup();
     const onBack = props.onBack ?? vi.fn()
-    render(<ResultsPage references={REFERENCES} results={RESULTS} {..props} onBack={onBack} />)
+    render(<ResultsPage references={REFERENCES} results={RESULTS} {...props} onBack={onBack} />)
     return { user, onBack }
 }
 
@@ -51,3 +51,48 @@ function getCard(n){
     return screen.getAllByRole('listitem')[n-1]
 }
 
+describe('ResultsPage rendering', () => {
+    it('gives every reference its own card', () =>{
+        renderPage()
+
+        expect(screen.getAllByRole('listitem')).toHaveLength(2)
+        expect(
+            within(getCard(1)).getByRole('heading', { name: 'Rhetoric and competition: Academic agonistics' }),
+        ).toBeInTheDocument()
+        expect(within(getCard(2)).getByRole('heading', { name: 'Deep learning' })).toBeInTheDocument()
+    });
+
+    it('every card shows its status', () =>{
+        renderPage()
+
+        expect(within(getCard(1)).getByText('Confirmed match')).toBeInTheDocument()
+        expect(within(getCard(1)).queryByText('Mismatch')).not.toBeInTheDocument()
+
+        expect(within(getCard(2)).getByText('Mismatch')).toBeInTheDocument()
+        expect(within(getCard(2)).queryByText('Confirmed match')).not.toBeInTheDocument()
+    });
+
+    it('still shows a card when no reference matches the result', () => {
+        renderPage({ results: [{ referenceId: '99', status: 'not_located', flags: [], message: '' }] })
+
+        expect(screen.getAllByRole('listitem')).toHaveLength(1)
+        expect(within(getCard(1)).getByRole('heading', { name: 'Reference 99' })).toBeInTheDocument()
+        expect(within(getCard(1)).getByText('Not located')).toBeInTheDocument()
+    });
+
+    it('shows each card its own message', () => {
+        renderPage()
+
+        expect(within(getCard(1)).getByText('Matched a Crossref record.')).toBeInTheDocument()
+        expect(within(getCard(1)).queryByText('The year differs from the Crossref record.')).not.toBeInTheDocument()
+
+        expect(within(getCard(2)).getByText('The year differs from the Crossref record.')).toBeInTheDocument()
+        expect(within(getCard(2)).queryByText('Matched a Crossref record.')).not.toBeInTheDocument()
+    });
+
+    it('moves focus to the Results heading when it opens', () => {
+        renderPage()
+
+        expect(screen.getByRole('heading', { name: 'Results' })).toHaveFocus()
+    });
+})
