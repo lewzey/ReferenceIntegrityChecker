@@ -51,6 +51,16 @@ function getCard(n){
     return screen.getAllByRole('listitem')[n-1]
 }
 
+
+// Opens card n's form, replaces the title, and saves
+async function editTitle(user, n, newTitle) {
+  await user.click(screen.getByRole('button', { name: `Edit reference ${n}` }))
+  const titleBox = within(getCard(n)).getByLabelText('Title')
+  await user.clear(titleBox)
+  await user.type(titleBox, newTitle)
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+}
+
 describe('ResultsPage rendering', () => {
     it('gives every reference its own card', () =>{
         renderPage()
@@ -122,5 +132,48 @@ describe ("Results page editing", () => {
         expect(card.getByRole('heading', { name: 'Changed title' })).toBeInTheDocument()
         expect(card.getByText('2004')).toBeInTheDocument()
         expect(card.queryByLabelText('Title')).not.toBeInTheDocument() // the form closed
-  });
-})
+    });
+
+    it('the edited values saved after pressing edit again', async () => {
+        const { user } = renderPage()
+
+        await editTitle(user, 1, 'Changed title')
+        await user.click(screen.getByRole('button', { name: 'Edit reference 1' }))
+
+        expect(within(getCard(1)).getByLabelText('Title')).toHaveValue('Changed title')
+    });
+
+    it('keeps several edits at once', async () => {
+        const { user } = renderPage()
+
+        await editTitle(user, 1, 'First changed')
+        await editTitle(user, 2, 'Second changed')
+
+        expect(within(getCard(1)).getByRole('heading', { name: 'First changed' })).toBeInTheDocument()
+        expect(within(getCard(2)).getByRole('heading', { name: 'Second changed' })).toBeInTheDocument()
+    });
+
+    it('cancel changes nothing', async () => {
+        const { user } = renderPage()
+
+        await user.click(screen.getByRole('button', { name: 'Edit reference 1' }))
+        await user.type(within(getCard(1)).getByLabelText('Title'), ' extra words')
+        await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+        expect(
+        within(getCard(1)).getByRole('heading', { name: 'Rhetoric and competition: Academic agonistics' }),
+        ).toBeInTheDocument()
+        expect(within(getCard(1)).queryByLabelText('Title')).not.toBeInTheDocument()
+    });    
+
+});
+
+describe('ResultsPage navigation', () => {
+    it('calls onBack when the Back button is clicked', async () => {
+        const { user, onBack } = renderPage()
+
+        await user.click(screen.getByRole('button', { name: 'Back to my references' }))
+
+        expect(onBack).toHaveBeenCalledTimes(1)
+    });
+});
