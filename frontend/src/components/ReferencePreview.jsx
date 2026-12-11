@@ -122,7 +122,10 @@ function ReferencePreview({
           const title = asText(ref.title)
 
           return (
-            <li key={asText(ref.id) || index} className="preview-card">
+            <li
+              key={asText(ref.id) || index}
+              className={`preview-card ${warnings.length ? 'preview-card-warn' : ''}`}
+            >
               <div className="preview-card-top">
                 <span className="preview-number">Reference {index + 1}</span>
                 <span className={`preview-tag ${warnings.length ? 'preview-tag-warn' : ''}`}>

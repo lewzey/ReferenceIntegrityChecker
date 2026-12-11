@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseReferences, verifyReferences } from './client.js'
 
-// Tests use the real client (mock mode is off), with a fake fetch.
-
+// A fake server reply with a status code and a JSON body
 function jsonResponse(status, body) {
   return Promise.resolve(
     new Response(JSON.stringify(body), {
@@ -12,13 +11,15 @@ function jsonResponse(status, body) {
   )
 }
 
+// Put the real fetch and clock back after each test
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
-describe('parseReferences', () => {
-  it('posts the text to /api/parse and returns the data', async () => {
+// Testing a successful reply
+describe('parseReferences success', () => {
+  it('posts the text to /api/v1/parse and returns the data', async () => {
     const fetchMock = vi.fn(() => jsonResponse(200, { references: [{ id: '1' }] }))
     vi.stubGlobal('fetch', fetchMock)
 
@@ -26,7 +27,7 @@ describe('parseReferences', () => {
 
     expect(data.references).toEqual([{ id: '1' }])
     const [url, options] = fetchMock.mock.calls[0]
-    expect(url).toBe('/api/parse')
+    expect(url).toBe('/api/v1/parse')
     expect(options.method).toBe('POST')
     expect(JSON.parse(options.body)).toEqual({ text: 'some text' })
   })
@@ -47,9 +48,13 @@ describe('parseReferences', () => {
     ])
     expect(data.count).toBe(2)
   })
+})
 
+// Testing every way the request can go wrong
+describe('parseReferences errors', () => {
   it('uses the backend message for a 400 error', async () => {
     vi.stubGlobal('fetch', () => jsonResponse(400, { error: 'Too many references.' }))
+
     await expect(parseReferences('x')).rejects.toMatchObject({
       kind: 'request',
       status: 400,
@@ -57,8 +62,9 @@ describe('parseReferences', () => {
     })
   })
 
-  it('gives a general message for a 500 error', async () => {
+  it('gives a general message for a 500 error and hides server details', async () => {
     vi.stubGlobal('fetch', () => jsonResponse(500, { error: 'Traceback: secret details' }))
+
     await expect(parseReferences('x')).rejects.toMatchObject({
       kind: 'server',
       message: 'The server ran into a problem. Please try again in a moment.',
@@ -67,22 +73,25 @@ describe('parseReferences', () => {
 
   it('reports a network error when the server cannot be reached', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
+
     await expect(parseReferences('x')).rejects.toMatchObject({ kind: 'network' })
   })
 
   it('reports a bad response when the reply is not JSON', async () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response('<html>oops</html>', { status: 200 })))
+
     await expect(parseReferences('x')).rejects.toMatchObject({ kind: 'bad-response' })
   })
 
   it('reports a bad response when references is missing', async () => {
     vi.stubGlobal('fetch', () => jsonResponse(200, { something: 'else' }))
+
     await expect(parseReferences('x')).rejects.toMatchObject({ kind: 'bad-response' })
   })
 
   it('times out if the server never answers', async () => {
     vi.useFakeTimers()
-    // A fetch that only ends when it is aborted
+    // A fetch that only ends when it is cancelled
     vi.stubGlobal(
       'fetch',
       (url, { signal }) =>
@@ -101,14 +110,14 @@ describe('parseReferences', () => {
 })
 
 describe('verifyReferences', () => {
-  it('posts the references to /api/verify and returns the results', async () => {
+  it('posts the references to /api/v1/verify and returns the results', async () => {
     const fetchMock = vi.fn(() => jsonResponse(200, { results: [{ referenceId: '1' }] }))
     vi.stubGlobal('fetch', fetchMock)
 
     const data = await verifyReferences([{ id: '1', title: 'T' }])
 
     expect(data.results).toEqual([{ referenceId: '1' }])
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/verify')
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/verify')
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
       references: [{ id: '1', title: 'T' }],
     })
@@ -116,6 +125,7 @@ describe('verifyReferences', () => {
 
   it('reports a bad response when results is missing', async () => {
     vi.stubGlobal('fetch', () => jsonResponse(200, { references: [] }))
+
     await expect(verifyReferences([])).rejects.toMatchObject({ kind: 'bad-response' })
   })
 })

@@ -16,8 +16,8 @@ import {
 import './SubmissionPage.css'
 
 // Page where user pastes their bibliography and submits it.
-// onVerified({ references, results }) hands the results to the results page.
-function SubmissionPage({ onVerified }) {
+// onVerified({ references, results }) sends the results over to the results page.
+function SubmissionPage({ onVerified, homeCount = 0 }) {
   const [text, setText] = useState('')
   const [error, setError] = useState(null)
   const [warnings, setWarnings] = useState([])
@@ -40,6 +40,13 @@ function SubmissionPage({ onVerified }) {
     }
   }, [parsedReferences])
 
+  // Header title was clicked: show the text box again. The text itself is kept.
+  useEffect(() => {
+    if (homeCount === 0) return
+    resetFeedback()
+    setParsedReferences(null)
+  }, [homeCount])
+
   function resetFeedback() {
     setError(null)
     setWarnings([])
@@ -55,7 +62,7 @@ function SubmissionPage({ onVerified }) {
     if (result.error) {
       resetFeedback()
       setError(result.error)
-      inputRef.current.focus() // Screen readers then read the error out
+      inputRef.current.focus() 
       return
     }
 
@@ -134,62 +141,64 @@ function SubmissionPage({ onVerified }) {
         />
       ) : (
         <>
-          <section className="submission-format" aria-labelledby="format-heading">
-            <h2 id="format-heading">Supported format: APA 7th edition (pasted text)</h2>
-            <p>
-              Copy your reference list from your document and paste it below, with one reference per
-              line. References should follow APA 7 style. Other citation styles are not supported yet
-              and may not be read correctly.
-            </p>
-            <p>
-              Include the authors, year, title, publication and DOI where you have them. The more
-              details a reference has, the more reliably it can be matched.
-            </p>
-            <details>
-              <summary>Show an example APA 7 reference</summary>
-              <pre className="submission-sample">
-                {'Smith, J., & Doe, J. (2020). An example title. Journal Name, 12(3), 45–67. https://doi.org/10.1234/example'}
-              </pre>
-            </details>
-          </section>
+          <div className="submission-panel">
+            <section className="submission-format" aria-labelledby="format-heading">
+              <h2 id="format-heading">Supported format: APA 7th edition (pasted text)</h2>
+              <p>
+                Copy your reference list from your document and paste it below, with one reference per
+                line. References should follow APA 7 style. Other citation styles are not supported yet
+                and may not be read correctly.
+              </p>
+              <p>
+                Include the authors, year, title, publication and DOI where you have them. The more
+                details a reference has, the more reliably it can be matched.
+              </p>
+              <details>
+                <summary>Show an example APA 7 reference</summary>
+                <pre className="submission-sample">
+                  {'Smith, J., & Doe, J. (2020). An example title. Journal Name, 12(3), 45–67. https://doi.org/10.1234/example'}
+                </pre>
+              </details>
+            </section>
 
-          <form className="submission-form" onSubmit={handleSubmit}>
-            <TextArea
-              id="bibliography-input"
-              label="Reference list (APA 7)"
-              hint="One reference per line. Or load the example to try it out."
-              error={error}
-              ref={inputRef}
-              value={text}
-              onChange={handleChange}
-              placeholder="Author, A. (Year). Title. Publication. https://doi.org/..."
-            />
+            <form className="submission-form" onSubmit={handleSubmit}>
+              <TextArea
+                id="bibliography-input"
+                label="Reference list (APA 7)"
+                hint="One reference per line. Or load the example to try it out."
+                error={error}
+                ref={inputRef}
+                value={text}
+                onChange={handleChange}
+                placeholder="Author, A. (Year). Title. Publication. https://doi.org/..."
+              />
 
-            <p className={`submission-counts ${overLimit ? 'submission-counts-over' : ''}`}>
-              {referenceCount} of {MAX_REFERENCES} references · {text.length.toLocaleString()} of{' '}
-              {MAX_CHARACTERS.toLocaleString()} characters
-            </p>
+              <p className={`submission-counts ${overLimit ? 'submission-counts-over' : ''}`}>
+                {referenceCount} of {MAX_REFERENCES} references · {text.length.toLocaleString()} of{' '}
+                {MAX_CHARACTERS.toLocaleString()} characters
+              </p>
 
-            <div className="submission-actions">
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Reading references…' : 'Check references'}
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={handleClear}
-                disabled={text.length === 0 || isSubmitting}
-              >
-                Clear
-              </Button>
-              <Button variant="secondary" onClick={handleLoadExample} disabled={isSubmitting}>
-                Load example
-              </Button>
-            </div>
+              <div className="submission-actions">
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? 'Reading references…' : 'Check references'}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={handleClear}
+                  disabled={text.length === 0 || isSubmitting}
+                >
+                  Clear
+                </Button>
+                <Button variant="secondary" onClick={handleLoadExample} disabled={isSubmitting}>
+                  Load example
+                </Button>
+              </div>
 
-            <p className="visually-hidden" role="status">
-              {isSubmitting ? 'Reading your references, please wait.' : ''}
-            </p>
-          </form>
+              <p className="visually-hidden" role="status">
+                {isSubmitting ? 'Reading your references, please wait.' : ''}
+              </p>
+            </form>
+          </div>
 
           {requestError && (
             <Alert type="error" title="Your references could not be read">

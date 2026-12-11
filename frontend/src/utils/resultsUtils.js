@@ -9,6 +9,7 @@ export function normalizeResults(result, references) {
             source: result.source ?? null,
             fields: result.fields ?? {},
             retrieved: result.retrieved ?? null,
+            rawText: matchReference?.raw_text ?? '',
             submitted: matchReference 
             ?{
                 title: matchReference.title,

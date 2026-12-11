@@ -1,28 +1,34 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import TextArea from './TextArea.jsx'
 
 describe('TextArea', () => {
-  it('is labelled so it can be found by its label', () => {
+  it('is a plain box, no hint or error', () => {
     render(<TextArea id="refs" label="Reference list" />)
-    expect(screen.getByLabelText('Reference list')).toBeInTheDocument()
+    const box = screen.getByLabelText('Reference list')
+    expect(box).not.toHaveAccessibleDescription()
+    expect(box).not.toHaveAttribute('aria-invalid')
+    expect(box).not.toHaveAttribute('aria-describedby')
   })
 
   it('links the hint for screen readers', () => {
     render(<TextArea id="refs" label="Reference list" hint="One per line." />)
-    expect(screen.getByLabelText('Reference list')).toHaveAccessibleDescription('One per line.')
-  })
-
-  it('shows an error, marks the box invalid and links the error', () => {
-    render(<TextArea id="refs" label="Reference list" hint="One per line." error="Required." />)
     const box = screen.getByLabelText('Reference list')
-    expect(box).toHaveAttribute('aria-invalid', 'true')
-    expect(box).toHaveAccessibleDescription('One per line. Required.')
-    expect(screen.getByText('Required.')).toBeInTheDocument()
+    expect(box).toHaveAccessibleDescription('One per line.')
   })
 
-  it('is not marked invalid without an error', () => {
-    render(<TextArea id="refs" label="Reference list" />)
-    expect(screen.getByLabelText('Reference list')).not.toHaveAttribute('aria-invalid')
+  it('links the error for screen readers', () => {
+    render(<TextArea id="refs" label="Reference list" error="Please paste at least one reference." />)
+    const box = screen.getByLabelText('Reference list')
+    expect(box).toHaveAccessibleDescription('Please paste at least one reference.')
+    expect(box).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('links both hint and error for screen readers', () => {
+    render(<TextArea id="refs" label="Reference list" hint="One per line." error="Please paste at least one reference." />)
+    const box = screen.getByLabelText('Reference list')
+    expect(box).toHaveAccessibleDescription('One per line. Please paste at least one reference.')
+    expect(box).toHaveAttribute('aria-describedby', 'refs-hint refs-error')
+    expect(box).toHaveAttribute('aria-invalid', 'true')
   })
 })

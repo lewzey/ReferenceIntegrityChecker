@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '../components/Button.jsx'
-import { normalizeResults } from '../utils/resultsUtils.js' 
+import { normalizeResults } from '../utils/resultsUtils.js'
+import { buildReferenceList } from '../utils/referenceList.js'
 import   ResultCard  from '../components/ResultCard.jsx'
+import './ResultsPage.css'
 // Receives the same props the real page will: references, results and onBack.
 
 function ResultsPage({ references, results, onBack }) {
@@ -18,23 +20,33 @@ function ResultsPage({ references, results, onBack }) {
     */
   const items = results.map((result) => normalizeResults(result, references));
   const [edits, setEdits] = useState({})
+  const [copyStatus, setCopyStatus] = useState(null) // null, 'copied' or 'failed'
 
   function handleSave(id, values) {
-    console.log(edits);
     setEdits((prev) => ({ ...prev, [id]: values }))
+    setCopyStatus(null) // The list has changed since it was last copied
+  }
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(buildReferenceList(items, edits))
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('failed') // Clipboard blocked or not available
+    }
   }
 
 
   return (
-    <section aria-labelledby="results-heading">
+    <section className="results" aria-labelledby="results-heading">
       <h1 id="results-heading" ref={headingRef} tabIndex={-1}>
         Results
       </h1>
-      <p>
+      <p className="results-summary">
         {results.length} reference{results.length === 1 ? '' : 's'} checked. 
       </p>
 
-      <ol>
+      <ol className="results-list">
         {items.map((item, index) => (
           <ResultCard key={item.id} 
           item={item} 
@@ -44,9 +56,18 @@ function ResultsPage({ references, results, onBack }) {
 
         ))}
       </ol>
-      <Button variant="secondary" onClick={onBack}>
-        Back to my references
-      </Button>
+      <div className="results-actions">
+        <Button onClick={handleCopy}>Copy reference list</Button>
+        <Button variant="secondary" onClick={onBack}>
+          Back to my references
+        </Button>
+      </div>
+
+      <p className="results-copy-status" role="status">
+        {copyStatus === 'copied' && 'Reference list copied, including your edits.'}
+        {copyStatus === 'failed' &&
+          'Your browser blocked copying. Please try again, or select and copy the references manually.'}
+      </p>
     </section>
   )
 }
