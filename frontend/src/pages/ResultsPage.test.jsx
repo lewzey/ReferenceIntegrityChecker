@@ -98,5 +98,29 @@ describe('ResultsPage rendering', () => {
 });
 
 describe ("Results page editing", () => {
-    
+    it("opens the specific cards's form when Edit button is clicked", async () =>{
+        const { user } = renderPage()
+
+        await user.click(screen.getByRole('button', {name: "Edit reference 1"}))
+
+        expect(within(getCard(1)).getByLabelText('Title')).toBeInTheDocument()
+        expect(within(getCard(2)).queryByLabelText('Title')).not.toBeInTheDocument()
+        expect(within(getCard(2)).getByRole('button', { name: 'Edit reference 2' })).toBeInTheDocument()
+    });
+
+     it('shows the new values after saving', async () => {
+        const { user } = renderPage()
+
+        await user.click(screen.getByRole('button', { name: 'Edit reference 1' }))
+        const card = within(getCard(1))
+        await user.clear(card.getByLabelText('Title'))
+        await user.type(card.getByLabelText('Title'), 'Changed title')
+        await user.clear(card.getByLabelText('Year'))
+        await user.type(card.getByLabelText('Year'), '2004')
+        await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+        expect(card.getByRole('heading', { name: 'Changed title' })).toBeInTheDocument()
+        expect(card.getByText('2004')).toBeInTheDocument()
+        expect(card.queryByLabelText('Title')).not.toBeInTheDocument() // the form closed
+  });
 })
