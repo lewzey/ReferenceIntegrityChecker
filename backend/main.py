@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from typing import List, Optional, Dict, Any
 from flask import Flask, request, jsonify
 from reference import Reference
@@ -350,4 +351,6 @@ def export_references():
 # Run the app
 # ----------------------------------------------------------------------
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8000, debug=True)
+    # Hosts set PORT, locally it uses 8000
+    port = int(os.environ.get("PORT", 8000))
+    app.run(host="0.0.0.0", port=port, debug=False)
