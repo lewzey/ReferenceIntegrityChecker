@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import './ResultCard.css'
 import Button from './Button.jsx'
 import StatusBadge from './StatusBadge.jsx'
+import { listFields, missingFields } from '../utils/referenceChecks.js'
 
 function Field({ label, children }) {
   return (
@@ -12,7 +13,20 @@ function Field({ label, children }) {
   )
 }
 
-function ResultCard({ item, index, edit, onSave }) {
+// One field of the Crossref record, marked if it differs from what was submitted
+function RecordField({ label, differs, children }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd className={differs ? 'result-differs' : undefined}>
+        {children || <span className="result-missing">Not in record</span>}
+        {differs && <span className="result-differs-label"> (differs)</span>}
+      </dd>
+    </>
+  )
+}
+
+function ResultCard({ item, index, edit, onSave, duplicateOf = [] }) {
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState({})
   const firstInputRef = useRef(null)
@@ -20,6 +34,9 @@ function ResultCard({ item, index, edit, onSave }) {
   // The user's edit if there is one, otherwise the originally submitted values
   const current = edit ?? item.submitted
   const doi = current?.doi
+  const missing = missingFields(current)
+  const record = item.retrieved
+  const differs = (field) => item.fields?.[field] === 'mismatch'
 
   // Move focus into the form when edit mode opens
   useEffect(() => {
@@ -62,12 +79,27 @@ function ResultCard({ item, index, edit, onSave }) {
     <li className="result-card">
       <div className="result-card-top">
         <span className="result-number">Reference {index + 1}</span>
-        <StatusBadge status={item.status} />
+        <div className="result-tags">
+          {missing.length > 0 && <span className="result-tag result-tag-incomplete">Incomplete</span>}
+          {duplicateOf.length > 0 && (
+            <span className="result-tag result-tag-duplicate">Possible duplicate</span>
+          )}
+          <StatusBadge status={item.status} />
+        </div>
       </div>
 
       <h3 className="result-title">{current?.title || item.title}</h3>
 
       {item.message && <p className="result-message">{item.message}</p>}
+
+      {(missing.length > 0 || duplicateOf.length > 0) && (
+        <div className="result-notes">
+          {missing.length > 0 && <p>Missing {listFields(missing)}.</p>}
+          {duplicateOf.length > 0 && (
+            <p>Same DOI or title as reference {duplicateOf.join(', ')}.</p>
+          )}
+        </div>
+      )}
 
       {isEditing ? (
         <form className="result-edit-form" onSubmit={handleSubmit}>
@@ -136,6 +168,7 @@ function ResultCard({ item, index, edit, onSave }) {
         </form>
       ) : (
         <>
+          {record && <h4 className="result-record-heading">Your reference</h4>}
           <dl className="result-fields">
             <Field label="Authors">{current?.authors?.join('; ')}</Field>
             <Field label="Year">{current?.year}</Field>
@@ -148,6 +181,34 @@ function ResultCard({ item, index, edit, onSave }) {
               )}
             </Field>
           </dl>
+
+          {/* The Crossref record this reference was compared with */}
+          {record && (
+            <div className="result-record">
+              <h4 className="result-record-heading">
+                Crossref record
+                {item.source?.url && (
+                  <>
+                    {' · '}
+                    <a href={item.source.url} target="_blank" rel="noreferrer">
+                      View source
+                    </a>
+                  </>
+                )}
+              </h4>
+              <dl className="result-fields">
+                <RecordField label="Title" differs={differs('title')}>{record.title}</RecordField>
+                <RecordField label="Authors" differs={differs('authors')}>
+                  {record.authors?.join('; ')}
+                </RecordField>
+                <RecordField label="Year" differs={differs('year')}>{record.year}</RecordField>
+                <RecordField label="Publication" differs={differs('publisher')}>
+                  {record.publisher}
+                </RecordField>
+                <RecordField label="DOI" differs={differs('doi')}>{record.doi}</RecordField>
+              </dl>
+            </div>
+          )}
 
           <div className="result-actions">
             <Button variant="secondary" onClick={startEditing} aria-label={`Edit reference ${index + 1}`}>

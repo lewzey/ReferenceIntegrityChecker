@@ -147,3 +147,67 @@
     padding-top: 0;
   }
 }
+
+/* Incomplete and duplicate tags, next to the status */
+.result-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.result-tag {
+  padding: 0.125rem 0.625rem;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  background: color-mix(in srgb, currentColor 8%, white);
+}
+
+.result-tag-incomplete {
+  color: var(--color-warning);
+}
+
+.result-tag-duplicate {
+  color: var(--status-unavailable);
+}
+
+.result-notes {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--color-warning);
+}
+
+.result-notes p {
+  margin: 0;
+}
+
+/* Crossref record, under the submitted details */
+.result-record {
+  margin-top: var(--space-4);
+}
+
+.result-record-heading {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.result-record-heading a {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.result-differs {
+  color: var(--status-mismatch);
+}
+
+.result-differs-label {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}

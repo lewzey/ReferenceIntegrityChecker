@@ -3,14 +3,8 @@ import Button from '../components/Button.jsx'
 import { normalizeResults } from '../utils/resultsUtils.js'
 import { buildReferenceList, formatReference } from '../utils/referenceList.js'
 import   ResultCard  from '../components/ResultCard.jsx'
+import { findDuplicates, missingFields } from '../utils/referenceChecks.js'
 import './ResultsPage.css'
-
-const EXPECTED_FIELDS = ['title', 'authors', 'year', 'publisher', 'doi']
-
-function isMissing(value) {
-  if (Array.isArray(value)) return value.length === 0
-  return value === undefined || value === null || String(value).trim() === ''
-}
 
 // Receives the same props the real page will: references, results and onBack.
 
@@ -37,8 +31,14 @@ function ResultsPage({ references, results, onBack }) {
 
   const trouble = items.filter((item) => {
     const values = edits[item.id] ?? item.submitted // the user's edit if there is one
-    return EXPECTED_FIELDS.some((field) => isMissing(values?.[field]))
+    return missingFields(values).length > 0
   }).length
+
+  // References with the same DOI or title, using the user's edits
+  const duplicates = findDuplicates(
+    items.map((item) => ({ id: item.id, values: edits[item.id] ?? item.submitted })),
+  )
+  const duplicateCount = Object.keys(duplicates).length
 
   // Shows how many references have each problem
   const countOf = (status) => items.filter((item) => item.status === status).length
@@ -108,6 +108,17 @@ function ResultsPage({ references, results, onBack }) {
     }
   }
 
+  // Saves the reference list, including edits, as a text file
+  function handleDownload() {
+    const file = new Blob([referenceText], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'references.txt'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <section className="results" aria-labelledby="results-heading">
       <div className="results-workspace">
@@ -167,6 +178,13 @@ function ResultsPage({ references, results, onBack }) {
                   the year, publication or DOI.
                 </p>
               )}
+
+              {duplicateCount > 0 && (
+                <p className="results-trouble">
+                  {duplicateCount} reference{duplicateCount === 1 ? '' : 's'} may be listed more
+                  than once.
+                </p>
+              )}
             </div>
           )}
 
@@ -177,6 +195,7 @@ function ResultsPage({ references, results, onBack }) {
                 item={item}
                 index={index}
                 edit={edits[item.id]}
+                duplicateOf={duplicates[item.id]}
                 onSave={(values) => handleSave(item.id, values)}
               />
             ))}
@@ -211,6 +230,10 @@ function ResultsPage({ references, results, onBack }) {
           <div className="results-actions">
             <Button onClick={handleCopy}>
               Copy reference list
+            </Button>
+
+            <Button variant="secondary" onClick={handleDownload}>
+              Download as .txt
             </Button>
 
             <Button variant="secondary" onClick={onBack}>
