@@ -43,97 +43,93 @@
 }
 
 .preview-list {
-  list-style: none;
+  width: 100%;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  list-style: none;
+  border-top: 1px solid var(--color-border-strong);
 }
 
-.preview-card {
-  position: relative;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5) var(--space-6);
-  transition: border-color 0.2s var(--ease);
-  overflow: hidden;
+.preview-item {
+  border-bottom: 1px solid var(--color-border-strong);
 }
 
-.preview-card:hover {
-  border-color: var(--color-border-strong);
-}
-
-/* Accent strip on the left edge, amber when a card needs attention */
-.preview-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: var(--color-success-border);
-}
-
-.preview-card-warn::before {
-  background: #f5b546;
-}
-
-.preview-card-top {
+.preview-item-summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  font-size: var(--font-size-xs);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-2);
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease);
+}
+
+.preview-item-summary:hover {
+  background-color: var(--color-accent-soft);
 }
 
 .preview-number {
   color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-/* Pill badge with a dot. Text label, so status is not shown by colour alone */
-.preview-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.125rem 0.625rem;
-  font-weight: 600;
-  color: var(--color-success);
-  background: var(--color-success-bg);
-  border: 1px solid var(--color-success-border);
-  border-radius: var(--radius-pill);
-}
-
-.preview-tag::before {
-  content: "";
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.preview-tag-warn {
-  color: var(--color-warning);
-  background: var(--color-warning-bg);
-  border-color: var(--color-warning-border);
+.preview-reference {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
 }
 
 .preview-title {
   font-family: var(--font-serif);
-  font-size: 1.125rem;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--color-ink);
+  cursor: pointer;
+  margin: 0;
+}
+
+.preview-meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.preview-tag {
+  font-size: var(--font-size-xs);
   font-weight: 600;
-  line-height: 1.35;
-  margin: var(--space-3) 0 var(--space-4);
+  color: var(--color-success);
+  white-space: nowrap;
+}
+
+.preview-tag-warn {
+  color: var(--color-warning);
+}
+
+/* Expanded content */
+.preview-item-content {
+  background-color: var(--color-surface-muted);
+  padding: var(--space-5);
 }
 
 .preview-fields {
   display: grid;
   grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-4);
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--font-size-sm);
   border-top: 1px solid var(--color-border);
+}
+
+.preview-item > details[open] .preview-item-content {
+  animation: fadeUp 0.25s var(--ease) both;
+}
+
+.preview-item > details[open] > .preview-item-summary {
+  background-color: var(--color-accent-soft);
 }
 
 .preview-fields dt,
@@ -176,16 +172,6 @@
   padding-left: var(--space-6);
 }
 
-.preview-card-warnings {
-  margin-top: var(--space-4);
-  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-6);
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-  border: 1px solid var(--color-warning-border);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
-}
-
 .preview-raw {
   margin-top: var(--space-4);
   font-size: var(--font-size-sm);
@@ -204,10 +190,6 @@
 }
 
 @media (max-width: 480px) {
-  .preview-card {
-    padding: var(--space-4);
-  }
-
   .preview-fields {
     grid-template-columns: minmax(0, 1fr);
   }

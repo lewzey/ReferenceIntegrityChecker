@@ -40,7 +40,7 @@ describe('App workflow', () => {
     expect(screen.queryByRole('heading', { name: 'Results' })).not.toBeInTheDocument()
   })
 
-  it('header title returns to the main page with the user\'s work kept', async () => {
+  it('Home button returns to the main page with the user\'s work kept', async () => {
     parseReferences.mockResolvedValue({
       references: [{ id: '1', title: 'Deep learning', authors: ['LeCun, Y.'], year: 2015, missing_fields: [] }],
     })
@@ -56,9 +56,11 @@ describe('App workflow', () => {
     await user.click(await screen.findByRole('button', { name: 'Check against Crossref' }))
     expect(await screen.findByRole('heading', { name: 'Results' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('link', { name: 'Reference Integrity Checker' }))
+    await user.click(screen.getByRole('button', { name: 'Back to my references' }))
+    await user.click(screen.getByRole('button', { name: /Home/ }))
     expect(screen.queryByRole('heading', { name: 'Results' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: '1 reference found' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Home/ })).not.toBeInTheDocument()
 
     // Main page with the text box, and the pasted text is still there
     expect(screen.getByLabelText('Reference list (APA 7)')).toHaveValue(REFERENCE)
@@ -82,12 +84,12 @@ describe('App workflow', () => {
     await user.click(await screen.findByRole('button', { name: 'Check against Crossref' }))
     await screen.findByRole('heading', { name: 'Results' })
 
-    // Unedited: the pasted text is copied as it was
+    // Before editing, the original text is copied
     await user.click(screen.getByRole('button', { name: 'Copy reference list' }))
     expect(await navigator.clipboard.readText()).toBe(REFERENCE)
     expect(screen.getByText('Reference list copied, including your edits.')).toBeInTheDocument()
 
-    // Edited: the new details are copied
+    // After editing the new details should be copied
     await user.click(screen.getByRole('button', { name: 'Edit reference 1' }))
     await user.clear(screen.getByLabelText('Year'))
     await user.type(screen.getByLabelText('Year'), '2016')

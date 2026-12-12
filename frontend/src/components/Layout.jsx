@@ -1,52 +1,20 @@
 import './Layout.css'
+import image from '../assets/title_image.jpg';
 
-function Layout({ children, onHome }) {
-  // Go back to the home page without reloading, so the user's work is kept
-  function handleHomeClick(event) {
-    event.preventDefault()
-    onHome?.()
-    window.scrollTo?.(0, 0)
-  }
-
+function Layout({ children }) {
   return (
     <div className="layout">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
-
-      <header className="layout-header">
-        <div className="layout-container layout-header-inner">
-          <p className="layout-title">
-            <a href="/" onClick={handleHomeClick}>
-              Reference Integrity Checker
-            </a>
-          </p>
-          <nav aria-label="Main">
-            <ul className="layout-nav">
-              <li>
-                <a href="#main-content">Check references</a>
-              </li>
-              <li>
-                <a href="#privacy">Privacy</a>
-              </li>
-            </ul>
-          </nav>
-        </div>
-      </header>
-
-      <main id="main-content" className="layout-container layout-main" tabIndex={-1}>
-        {children}
-      </main>
-
-      <footer className="layout-footer">
-        <div className="layout-container layout-footer-inner">
-          <p>
-            Results help you review your citations. They do not prove a reference is genuine or
-            fabricated.
-          </p>
-          <p className="layout-footer-meta">Metadata from Crossref · APA 7</p>
-        </div>
-      </footer>
+      <div className="layout-body">
+        <aside className="layout-hero" style={{ backgroundImage: `linear-gradient(to top, rgba(38, 48, 35, 0.95), transparent), url(${image})` }}>
+          <h1>Reference Integrity Checker</h1>
+        </aside>
+        <main id="main-content" className="layout-container layout-main" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
     </div>
   )
 }

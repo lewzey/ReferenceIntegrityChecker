@@ -13,17 +13,18 @@ import {
   splitReferences,
   validateReferences,
 } from '../utils/validation.js'
+import useSessionState from '../hooks/useSessionState.js'
 import './SubmissionPage.css'
 
 // Page where user pastes their bibliography and submits it.
 // onVerified({ references, results }) sends the results over to the results page.
-function SubmissionPage({ onVerified, homeCount = 0 }) {
-  const [text, setText] = useState('')
+function SubmissionPage({ onVerified }) {
+  const [text, setText] = useSessionState('ric:text', '') //short way to say "reference integrity checker"
   const [error, setError] = useState(null)
-  const [warnings, setWarnings] = useState([])
+  const [warnings, setWarnings] = useSessionState('ric:warnings', [])
   const [requestError, setRequestError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [parsedReferences, setParsedReferences] = useState(null) // null = input view, list = preview
+  const [parsedReferences, setParsedReferences] = useSessionState('ric:parsed', null) // null = input view, list = preview
   const [isVerifying, setIsVerifying] = useState(false)
   const [verifyError, setVerifyError] = useState(null)
   const inputRef = useRef(null)
@@ -39,13 +40,6 @@ function SubmissionPage({ onVerified, homeCount = 0 }) {
       inputRef.current.focus()
     }
   }, [parsedReferences])
-
-  // Header title was clicked: show the text box again. The text itself is kept.
-  useEffect(() => {
-    if (homeCount === 0) return
-    resetFeedback()
-    setParsedReferences(null)
-  }, [homeCount])
 
   function resetFeedback() {
     setError(null)
@@ -103,6 +97,14 @@ function SubmissionPage({ onVerified, homeCount = 0 }) {
     setParsedReferences(null) // Text is kept, so the user can change it
   }
 
+
+  // Home button in the review view
+  function handleHome() {
+    resetFeedback()
+    setParsedReferences(null)
+    window.scrollTo?.(0, 0)
+  }
+
   async function handleVerify() {
     if (isVerifying) return // Already checking
     setVerifyError(null)
@@ -122,37 +124,54 @@ function SubmissionPage({ onVerified, homeCount = 0 }) {
 
   return (
     <div className="submission-page">
-      <section className="submission-intro">
-        <h1>Check your references</h1>
-        <p>
-          Paste your bibliography below. Each reference is compared with records from Crossref, and
-          you will see which details match, which differ and which are missing.
-        </p>
-      </section>
+      <div
+        className={`submission-workspace ${
+          parsedReferences ? 'submission-reviewing' : ''
+        }`}
+      >
+        {/* Submission editor */}
+        <div className="submission-editor">
+          <section className="submission-intro">
+            {parsedReferences && (
+              <Button
+                variant="secondary"
+                className="submission-home"
+                onClick={handleHome}
+                disabled={isVerifying}
+              >
+                ← Home
+              </Button>
+            )}
+            <h1>Check your references</h1>
+            <p>
+              Paste your bibliography below. Each reference is compared with
+              records from Crossref, and you will see which details match,
+              which differ and which are missing.
+            </p>
+          </section>
 
-      {parsedReferences ? (
-        <ReferencePreview
-          references={parsedReferences}
-          inputWarnings={warnings}
-          onEdit={handleEdit}
-          onVerify={handleVerify}
-          isVerifying={isVerifying}
-          verifyError={verifyError}
-        />
-      ) : (
-        <>
           <div className="submission-panel">
-            <section className="submission-format" aria-labelledby="format-heading">
-              <h2 id="format-heading">Supported format: APA 7th edition (pasted text)</h2>
+            <section
+              className="submission-format"
+              aria-labelledby="format-heading"
+            >
+              <h2 id="format-heading">
+                Supported format: APA 7th edition (pasted text)
+              </h2>
+
               <p>
-                Copy your reference list from your document and paste it below, with one reference per
-                line. References should follow APA 7 style. Other citation styles are not supported yet
-                and may not be read correctly.
+                Copy your reference list from your document and paste it below,
+                with one reference per line. References should follow APA 7 style.
+                Other citation styles are not supported yet and may not be read
+                correctly.
               </p>
+
               <p>
-                Include the authors, year, title, publication and DOI where you have them. The more
-                details a reference has, the more reliably it can be matched.
+                Include the authors, year, title, publication and DOI where
+                you have them. The more details a reference has, the more
+                reliably it can be matched.
               </p>
+
               <details>
                 <summary>Show an example APA 7 reference</summary>
                 <pre className="submission-sample">
@@ -173,29 +192,53 @@ function SubmissionPage({ onVerified, homeCount = 0 }) {
                 placeholder="Author, A. (Year). Title. Publication. https://doi.org/..."
               />
 
-              <p className={`submission-counts ${overLimit ? 'submission-counts-over' : ''}`}>
-                {referenceCount} of {MAX_REFERENCES} references · {text.length.toLocaleString()} of{' '}
+              <p
+                className={`submission-counts ${
+                  overLimit ? 'submission-counts-over' : ''
+                }`}
+              >
+                {referenceCount} of {MAX_REFERENCES} references ·{' '}
+                {text.length.toLocaleString()} of{' '}
                 {MAX_CHARACTERS.toLocaleString()} characters
               </p>
 
               <div className="submission-actions">
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'Reading references…' : 'Check references'}
-                </Button>
                 <Button
+                  type="submit"
+                  disabled={isSubmitting || isVerifying}
+                >
+                  {isSubmitting
+                    ? 'Reading references…'
+                    : parsedReferences
+                      ? 'Update references'
+                      : 'Check references'}
+                </Button>
+
+                <Button
+                  type="button"
                   variant="secondary"
                   onClick={handleClear}
-                  disabled={text.length === 0 || isSubmitting}
+                  disabled={
+                    text.length === 0 || isSubmitting || isVerifying
+                  }
                 >
                   Clear
                 </Button>
-                <Button variant="secondary" onClick={handleLoadExample} disabled={isSubmitting}>
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleLoadExample}
+                  disabled={isSubmitting || isVerifying}
+                >
                   Load example
                 </Button>
               </div>
 
               <p className="visually-hidden" role="status">
-                {isSubmitting ? 'Reading your references, please wait.' : ''}
+                {isSubmitting
+                  ? 'Reading your references, please wait.'
+                  : ''}
               </p>
             </form>
           </div>
@@ -206,7 +249,7 @@ function SubmissionPage({ onVerified, homeCount = 0 }) {
             </Alert>
           )}
 
-          {warnings.length > 0 && (
+          {!parsedReferences && warnings.length > 0 && (
             <Alert type="warning" title="Please check these references">
               <ul className="submission-warnings">
                 {warnings.map((warning) => (
@@ -215,10 +258,24 @@ function SubmissionPage({ onVerified, homeCount = 0 }) {
               </ul>
             </Alert>
           )}
-        </>
-      )}
 
-      <PrivacyNotice />
+          <PrivacyNotice />
+        </div>
+
+        {/* Reference preview */}
+        <div className="submission-preview">
+          {parsedReferences && (
+            <ReferencePreview
+              references={parsedReferences}
+              inputWarnings={warnings}
+              onEdit={handleEdit}
+              onVerify={handleVerify}
+              isVerifying={isVerifying}
+              verifyError={verifyError}
+            />
+          )}
+        </div>
+      </div>
     </div>
   )
 }

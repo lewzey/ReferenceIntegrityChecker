@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import SubmissionPage from './SubmissionPage.jsx'
 import { parseReferences, verifyReferences } from '../api/client.js'
@@ -247,5 +247,34 @@ describe('SubmissionPage verify request', () => {
 
     pending.resolve({ results: RESULTS })
     expect(await screen.findByRole('button', { name: 'Check against Crossref' })).toBeEnabled()
+  })
+})
+
+// A refresh throws away React state; cleanup() + render() does the same in a test
+describe('SubmissionPage after a refresh', () => {
+  function refresh() {
+    cleanup()
+    render(<SubmissionPage onVerified={vi.fn()} />)
+  }
+
+  it('keeps the pasted text', async () => {
+    const { user, box } = setup()
+    await user.click(box)
+    await user.paste(REFERENCE)
+
+    refresh()
+
+    expect(screen.getByLabelText('Reference list (APA 7)')).toHaveValue(REFERENCE)
+  })
+
+  it('stays on the preview without reading the references again', async () => {
+    const { user, box } = setup()
+    await goToPreview(user, box)
+    parseReferences.mockClear()
+
+    refresh()
+
+    expect(screen.getByRole('heading', { name: '1 reference found' })).toBeInTheDocument()
+    expect(parseReferences).not.toHaveBeenCalled()
   })
 })

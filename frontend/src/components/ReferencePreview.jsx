@@ -114,58 +114,91 @@ function ReferencePreview({
         </Alert>
       )}
 
-      <ol className="preview-list">
-        {references.map((ref, index) => {
-          const authors = asList(ref.authors)
-          const warnings = warningsFor(ref)
-          const doi = asText(ref.doi)
-          const title = asText(ref.title)
+      {count > 0 && (
+        <ol className="preview-list">
+          {references.map((ref, index) => {
+            const authors = asList(ref.authors)
+            const warnings = warningsFor(ref)
+            const doi = asText(ref.doi)
+            const title = asText(ref.title)
 
-          return (
-            <li
-              key={asText(ref.id) || index}
-              className={`preview-card ${warnings.length ? 'preview-card-warn' : ''}`}
-            >
-              <div className="preview-card-top">
-                <span className="preview-number">Reference {index + 1}</span>
-                <span className={`preview-tag ${warnings.length ? 'preview-tag-warn' : ''}`}>
-                  {warnings.length ? 'Needs attention' : 'Ready'}
-                </span>
-              </div>
+            return (
+              <li key={asText(ref.id) || index} className="preview-item">
+                <details>
+                  <summary className="preview-item-summary">
+                    <span className="preview-number">
+                      {index + 1}.
+                    </span>
 
-              <h3 className="preview-title">{title || 'No title found'}</h3>
+                    <div className="preview-reference">
+                      <span className="preview-title">
+                        {title || 'No title found'}
+                      </span>
 
-              <dl className="preview-fields">
-                <Field label="Authors">{authors.join('; ')}</Field>
-                <Field label="Year">{asText(ref.year)}</Field>
-                <Field label="Publication">{asText(ref.publisher)}</Field>
-                <Field label="DOI">
-                  {doi && (
-                    <a href={`https://doi.org/${encodeURI(doi)}`} target="_blank" rel="noreferrer">
-                      {doi}
-                    </a>
-                  )}
-                </Field>
-              </dl>
+                      <span className="preview-meta">
+                        {authors.join('; ') || 'Unknown author'}
+                        {' · '}
+                        {asText(ref.year) || 'Unknown year'}
+                      </span>
+                    </div>
 
-              {warnings.length > 0 && (
-                <ul className="preview-warnings preview-card-warnings">
-                  {warnings.map((warning) => (
-                    <li key={warning}>{warning}</li>
-                  ))}
-                </ul>
-              )}
+                    <span
+                      className={`preview-tag ${
+                        warnings.length ? 'preview-tag-warn' : ''
+                      }`}
+                    >
+                      {warnings.length ? 'Needs attention' : 'Ready'}
+                    </span>
+                  </summary>
 
-              {asText(ref.raw_text) && (
-                <details className="preview-raw">
-                  <summary>Show original text</summary>
-                  <p>{asText(ref.raw_text)}</p>
+                  <div className="preview-item-content">
+                    <dl className="preview-fields">
+                      <Field label="Authors">
+                        {authors.join('; ')}
+                      </Field>
+
+                      <Field label="Year">
+                        {asText(ref.year)}
+                      </Field>
+
+                      <Field label="Publication">
+                        {asText(ref.publisher)}
+                      </Field>
+
+                      <Field label="DOI">
+                        {doi && (
+                          <a
+                            href={`https://doi.org/${encodeURI(doi)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {doi}
+                          </a>
+                        )}
+                      </Field>
+                    </dl>
+
+                    {warnings.length > 0 && (
+                      <ul className="preview-warnings">
+                        {warnings.map((warning) => (
+                          <li key={warning}>{warning}</li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {asText(ref.raw_text) && (
+                      <details className="preview-raw">
+                        <summary>Show original text</summary>
+                        <p>{asText(ref.raw_text)}</p>
+                      </details>
+                    )}
+                  </div>
                 </details>
-              )}
-            </li>
-          )
-        })}
-      </ol>
+              </li>
+            )
+          })}
+        </ol>
+      )}
     </section>
   )
 }
