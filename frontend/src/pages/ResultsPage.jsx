@@ -3,14 +3,8 @@ import Button from '../components/Button.jsx'
 import { normalizeResults } from '../utils/resultsUtils.js'
 import { buildReferenceList, formatReference } from '../utils/referenceList.js'
 import   ResultCard  from '../components/ResultCard.jsx'
+import { findDuplicates, missingFields } from '../utils/referenceChecks.js'
 import './ResultsPage.css'
-
-const EXPECTED_FIELDS = ['title', 'authors', 'year', 'publisher', 'doi']
-
-function isMissing(value) {
-  if (Array.isArray(value)) return value.length === 0
-  return value === undefined || value === null || String(value).trim() === ''
-}
 
 // Receives the same props the real page will: references, results and onBack.
 
@@ -37,8 +31,40 @@ function ResultsPage({ references, results, onBack }) {
 
   const trouble = items.filter((item) => {
     const values = edits[item.id] ?? item.submitted // the user's edit if there is one
-    return EXPECTED_FIELDS.some((field) => isMissing(values?.[field]))
+    return missingFields(values).length > 0
   }).length
+
+  // References with the same DOI or title, using the user's edits
+  const duplicates = findDuplicates(
+    items.map((item) => ({ id: item.id, values: edits[item.id] ?? item.submitted })),
+  )
+  const duplicateCount = Object.keys(duplicates).length
+
+  // Shows how many references have each problem
+  const countOf = (status) => items.filter((item) => item.status === status).length
+  const breakdown = [
+    {
+      count: countOf('mismatch'),
+      text: (n) => `${n === 1 ? 'differs' : 'differ'} from the Crossref record. Check the details.`,
+      label: (n) => (n === 1 ? 'mismatch' : 'mismatches'),
+    },
+    {
+      count: countOf('possible_match'),
+      text: () => 'found, but not every detail could be confirmed.',
+      label: (n) => (n === 1 ? 'possible match' : 'possible matches'),
+    },
+    {
+      count: countOf('not_located'),
+      text: (n) =>
+        `not found in Crossref. This does not mean ${n === 1 ? 'it is' : 'they are'} fabricated, Crossref does not index everything.`,
+      label: () => '',
+    },
+    {
+      count: countOf('verification_unavailable'),
+      text: () => 'could not be checked. Add a title and authors, or a DOI, and try again.',
+      label: () => '',
+    },
+  ].filter((line) => line.count > 0)
 
   // The line one reference currently contributes to the reference list
   function lineFor(item, itemEdits) {
@@ -80,6 +106,17 @@ function ResultsPage({ references, results, onBack }) {
     } catch {
       setCopyStatus('failed') // Clipboard blocked or not available
     }
+  }
+
+  // Saves the reference list, including edits, as a text file
+  function handleDownload() {
+    const file = new Blob([referenceText], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'references.txt'
+    link.click()
+    URL.revokeObjectURL(url)
   }
 
   return (
@@ -124,10 +161,28 @@ function ResultsPage({ references, results, onBack }) {
                 />
               </div>
 
+              {breakdown.length > 0 && (
+                <div className="results-breakdown">
+                  {breakdown.map((line) => (
+                    <p key={line.text(line.count)}>
+                      <strong>{`${line.count} ${line.label(line.count)}`.trim()}</strong>{' '}
+                      {line.text(line.count)}
+                    </p>
+                  ))}
+                </div>
+              )}
+
               {trouble > 0 && (
                 <p className="results-trouble">
-                  {trouble} reference{trouble === 1 ? '' : 's'}{' '}
-                  {trouble === 1 ? 'requires' : 'require'} further attention.
+                  {trouble} reference{trouble === 1 ? ' is' : 's are'} missing details such as
+                  the year, publication or DOI.
+                </p>
+              )}
+
+              {duplicateCount > 0 && (
+                <p className="results-trouble">
+                  {duplicateCount} reference{duplicateCount === 1 ? '' : 's'} may be listed more
+                  than once.
                 </p>
               )}
             </div>
@@ -140,6 +195,7 @@ function ResultsPage({ references, results, onBack }) {
                 item={item}
                 index={index}
                 edit={edits[item.id]}
+                duplicateOf={duplicates[item.id]}
                 onSave={(values) => handleSave(item.id, values)}
               />
             ))}
@@ -176,6 +232,10 @@ function ResultsPage({ references, results, onBack }) {
               Copy reference list
             </Button>
 
+            <Button variant="secondary" onClick={handleDownload}>
+              Download as .txt
+            </Button>
+
             <Button variant="secondary" onClick={onBack}>
               Back to my references
             </Button>
@@ -191,6 +251,15 @@ function ResultsPage({ references, results, onBack }) {
 
         </aside>
       </div>
+
+      {/* Footer for the results page */}
+      <footer className="results-footer">
+        <p>
+          Results help you review your citations. They do not prove a reference is genuine or
+          fabricated.
+        </p>
+        <p className="results-footer-meta">Metadata from Crossref · APA 7</p>
+      </footer>
     </section>
   )
 }
