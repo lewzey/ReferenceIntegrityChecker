@@ -9,7 +9,7 @@ def client():
         yield client
 
 MAX_TEXT_LENGTH = 50_000
-MAX_REFERENCES = 100
+MAX_REFERENCES = 30
 
 
 # ----------------------------------------------------------------------

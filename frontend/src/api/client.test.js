@@ -25,7 +25,7 @@ describe('parseReferences success', () => {
 
     const data = await parseReferences('some text')
 
-    expect(data.references).toEqual([{ id: '1' }])
+    expect(data.references[0].id).toBe('1')
     const [url, options] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/v1/parse')
     expect(options.method).toBe('POST')
@@ -42,11 +42,39 @@ describe('parseReferences success', () => {
 
     const data = await parseReferences('some text')
 
-    expect(data.references).toEqual([
-      { id: '1', title: 'A', year: 2003 },
-      { id: '2', title: 'B', year: 2020 },
-    ])
+    expect(data.references.map((ref) => ref.id)).toEqual(['1', '2'])
+    expect(data.references[0]).toMatchObject({ title: 'A', year: 2003 })
     expect(data.count).toBe(2)
+  })
+
+  it('renames the backend author field to authors, including in missing_fields', async () => {
+    const reply = {
+      references: [{ author: ['LeCun, Y.'], title: 'Deep learning', missing_fields: ['author', 'doi'] }],
+    }
+    vi.stubGlobal('fetch', () => jsonResponse(200, reply))
+
+    const data = await parseReferences('LeCun, Y. (2015). Deep learning.')
+
+    expect(data.references[0].authors).toEqual(['LeCun, Y.'])
+    expect(data.references[0].missing_fields).toEqual(['authors', 'doi'])
+  })
+
+  it('fills in the original text from our own split when the counts agree', async () => {
+    const reply = { references: [{ title: 'A' }, { title: 'B' }] }
+    vi.stubGlobal('fetch', () => jsonResponse(200, reply))
+
+    const data = await parseReferences('First line\nSecond line')
+
+    expect(data.references.map((ref) => ref.raw_text)).toEqual(['First line', 'Second line'])
+  })
+
+  it('leaves the original text empty when the counts differ', async () => {
+    const reply = { references: [{ title: 'A' }] }
+    vi.stubGlobal('fetch', () => jsonResponse(200, reply))
+
+    const data = await parseReferences('First line\nSecond line')
+
+    expect(data.references[0].raw_text).toBe('')
   })
 })
 
@@ -109,23 +137,104 @@ describe('parseReferences errors', () => {
   })
 })
 
+// One verification as the backend sends it
+function backendVerification(status, extra = {}) {
+  return {
+    status,
+    confidence: 0.9,
+    mismatches: [],
+    evidence: {},
+    fields: {},
+    source: { submitted: {}, retrieved: null },
+    url: null,
+    explanation: 'Explanation from the backend.',
+    ...extra,
+  }
+}
+
 describe('verifyReferences', () => {
-  it('posts the references to /api/v1/verify and returns the results', async () => {
-    const fetchMock = vi.fn(() => jsonResponse(200, { results: [{ referenceId: '1' }] }))
+  it('posts the references to /api/v1/export with the backend field names', async () => {
+    const fetchMock = vi.fn(() =>
+      jsonResponse(200, { verification: [backendVerification('verified')] }),
+    )
     vi.stubGlobal('fetch', fetchMock)
 
-    const data = await verifyReferences([{ id: '1', title: 'T' }])
+    await verifyReferences([
+      { id: '1', authors: ['A, B.'], title: 'T', year: 2020, publisher: 'P', doi: '10.1/x' },
+    ])
 
-    expect(data.results).toEqual([{ referenceId: '1' }])
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/verify')
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/export')
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
-      references: [{ id: '1', title: 'T' }],
+      references: [{ author: ['A, B.'], title: 'T', doi: '10.1/x', year: 2020, publisher: 'P' }],
+      numbered: false,
     })
   })
 
-  it('reports a bad response when results is missing', async () => {
+  it('matches each result to its reference by order and renames the statuses', async () => {
+    const reply = {
+      verification: [
+        backendVerification('verified'),
+        backendVerification('possible'),
+        backendVerification('mismatch', { mismatches: ['Publication year does not match'] }),
+        backendVerification('unverified'),
+        backendVerification('not_found'),
+      ],
+    }
+    vi.stubGlobal('fetch', () => jsonResponse(200, reply))
+
+    const data = await verifyReferences([{ id: '1' }, { id: '2' }, { id: '3' }, { id: '4' }, { id: '5' }])
+
+    expect(data.results.map((r) => [r.referenceId, r.status])).toEqual([
+      ['1', 'confirmed_match'],
+      ['2', 'possible_match'],
+      ['3', 'mismatch'],
+      ['4', 'verification_unavailable'],
+      ['5', 'not_located'],
+    ])
+    expect(data.results[0].message).toBe('Explanation from the backend.')
+    expect(data.results[2].mismatches).toEqual(['Publication year does not match'])
+  })
+
+  it('turns the Crossref record and field checks into the results page shape', async () => {
+    const reply = {
+      verification: [
+        backendVerification('mismatch', {
+          fields: { title: true, authors: false, year: null },
+          source: {
+            submitted: {},
+            retrieved: { author: ['C, D.'], title: 'T', year: 2019, publisher: 'P', doi: '10.1/x' },
+          },
+        }),
+      ],
+    }
+    vi.stubGlobal('fetch', () => jsonResponse(200, reply))
+
+    const [result] = (await verifyReferences([{ id: '1' }])).results
+
+    expect(result.fields).toEqual({ title: 'match', authors: 'mismatch', year: 'not_compared' })
+    expect(result.retrieved).toEqual({
+      authors: ['C, D.'],
+      title: 'T',
+      year: 2019,
+      publisher: 'P',
+      doi: '10.1/x',
+    })
+    expect(result.source).toEqual({ name: 'Crossref', url: 'https://doi.org/10.1/x' })
+  })
+
+  it('reports a bad response when verification is missing', async () => {
     vi.stubGlobal('fetch', () => jsonResponse(200, { references: [] }))
 
     await expect(verifyReferences([])).rejects.toMatchObject({ kind: 'bad-response' })
+  })
+
+  it('reports a bad response when there is not one result per reference', async () => {
+    vi.stubGlobal('fetch', () =>
+      jsonResponse(200, { verification: [backendVerification('verified')] }),
+    )
+
+    await expect(verifyReferences([{ id: '1' }, { id: '2' }])).rejects.toMatchObject({
+      kind: 'bad-response',
+    })
   })
 })

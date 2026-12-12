@@ -40,6 +40,32 @@ function ResultsPage({ references, results, onBack }) {
     return EXPECTED_FIELDS.some((field) => isMissing(values?.[field]))
   }).length
 
+  // Shows how many references have each problem
+  const countOf = (status) => items.filter((item) => item.status === status).length
+  const breakdown = [
+    {
+      count: countOf('mismatch'),
+      text: (n) => `${n === 1 ? 'differs' : 'differ'} from the Crossref record. Check the details.`,
+      label: (n) => (n === 1 ? 'mismatch' : 'mismatches'),
+    },
+    {
+      count: countOf('possible_match'),
+      text: () => 'found, but not every detail could be confirmed.',
+      label: (n) => (n === 1 ? 'possible match' : 'possible matches'),
+    },
+    {
+      count: countOf('not_located'),
+      text: (n) =>
+        `not found in Crossref. This does not mean ${n === 1 ? 'it is' : 'they are'} fabricated, Crossref does not index everything.`,
+      label: () => '',
+    },
+    {
+      count: countOf('verification_unavailable'),
+      text: () => 'could not be checked. Add a title and authors, or a DOI, and try again.',
+      label: () => '',
+    },
+  ].filter((line) => line.count > 0)
+
   // The line one reference currently contributes to the reference list
   function lineFor(item, itemEdits) {
     const edit = itemEdits[item.id]
@@ -124,10 +150,21 @@ function ResultsPage({ references, results, onBack }) {
                 />
               </div>
 
+              {breakdown.length > 0 && (
+                <div className="results-breakdown">
+                  {breakdown.map((line) => (
+                    <p key={line.text(line.count)}>
+                      <strong>{`${line.count} ${line.label(line.count)}`.trim()}</strong>{' '}
+                      {line.text(line.count)}
+                    </p>
+                  ))}
+                </div>
+              )}
+
               {trouble > 0 && (
                 <p className="results-trouble">
-                  {trouble} reference{trouble === 1 ? '' : 's'}{' '}
-                  {trouble === 1 ? 'requires' : 'require'} further attention.
+                  {trouble} reference{trouble === 1 ? ' is' : 's are'} missing details such as
+                  the year, publication or DOI.
                 </p>
               )}
             </div>
@@ -191,6 +228,15 @@ function ResultsPage({ references, results, onBack }) {
 
         </aside>
       </div>
+
+      {/* Footer for the results page */}
+      <footer className="results-footer">
+        <p>
+          Results help you review your citations. They do not prove a reference is genuine or
+          fabricated.
+        </p>
+        <p className="results-footer-meta">Metadata from Crossref · APA 7</p>
+      </footer>
     </section>
   )
 }

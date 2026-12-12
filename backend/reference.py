@@ -26,7 +26,7 @@ class Reference:
         self.doi = self._normalize_doi(doi)
         self.year = year
         self.publisher = publisher.strip() if publisher else None
-        self.raw_text = None
+        self.raw_text = raw_text
 
     # ------------------------------------------------------------------
     # Validation helpers

@@ -2,7 +2,7 @@
 // Also checks for common issues with APA 7 references, such as missing years in brackets.
 
 export const MAX_CHARACTERS = 50000
-export const MAX_REFERENCES = 100
+export const MAX_REFERENCES = 30 //initially tried 50 but it might be too much for the server
 
 // A year in brackets, e.g. (2015), (2020a), (2020, March 5) or (n.d.).
 // Only 16xx-20xx so issue numbers like 521(7553) do not count as a year.

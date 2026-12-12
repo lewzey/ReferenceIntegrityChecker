@@ -5,7 +5,7 @@ from flask import Flask, request, jsonify
 from reference import Reference
 from parser import parse_bibliography
 from export import export_bibliography
-from externalBiblio import searchRef
+from externalBiblio import findRecord
 from verification import compareReference
 
 app = Flask(__name__)
@@ -15,7 +15,7 @@ app.config["MAX_CONTENT_LENGTH"] = 100 * 1024
 # Max Limits
 # ----------------------------------------------------------------------
 MAX_TEXT_LENGTH = 50_000
-MAX_REFERENCES = 100
+MAX_REFERENCES = 30
 
 # ----------------------------------------------------------------------
 # Helper functions
@@ -37,6 +37,7 @@ def reference_to_dict(ref: Reference) -> Dict[str, Any]:
         "publisher": ref.publisher,
         "is_complete": len(missing) == 0,
         "missing_fields": missing,
+        "raw_text": ref.raw_text,
     }
 
 
@@ -49,9 +50,15 @@ def dict_to_reference(data: Dict[str, Any]) -> Reference:
         publisher=data.get("publisher"),
     )
 
-def unverified_result(ref: Reference) -> Dict[str, Any]:
+# status is "unverified" when the reference wasn't looked up (not enough details),
+# or "not_found" when Crossref had no matching record
+def unverified_result(
+    ref: Reference,
+    status: str = "unverified",
+    explanation: str = "No external metadata verification was performed.",
+) -> Dict[str, Any]:
     return {
-        "status": "unverified",
+        "status": status,
         "confidence": 0.0,
         "mismatches": [],
         "evidence": {},
@@ -67,7 +74,7 @@ def unverified_result(ref: Reference) -> Dict[str, Any]:
             "retrieved": None,
         },
         "url": None,
-        "explanation": "No external metadata verification was performed.",
+        "explanation": explanation,
     }
 
 def error_response(message: str, status_code: int = 400):
@@ -256,11 +263,12 @@ def export_references():
             # Convert dictionary into Reference object
             ref = dict_to_reference(item)
 
-            # 3. Search Crossref only if DOI is missing
-            if ref.author and ref.title and not ref.doi:
+            # 3. Look the reference up on Crossref: by DOI when it has one,
+            #    otherwise by author and title
+            if ref.doi or (ref.author and ref.title):
 
                 try:
-                    status, result = searchRef(ref)
+                    status, result = findRecord(ref)
 
                 except Exception:
                     app.logger.exception(
@@ -278,14 +286,22 @@ def export_references():
 
                     verification_results.append(verification)
 
-                    # Replace original with Crossref reference
-                    ref = result
+                    # Replace original with Crossref reference, only when it is
+                    # the same work. A mismatch may be a different paper.
+                    if verification["status"] in ("verified", "possible"):
+                        ref = result
 
                 elif status == 404:
 
                     # Keep original reference
                     verification_results.append(
-                        unverified_result(ref)
+                        unverified_result(
+                            ref,
+                            "not_found",
+                            "No matching record was found in Crossref. This does not "
+                            "mean the reference is fabricated. It may not be indexed "
+                            "by Crossref.",
+                        )
                     )
 
                 else:
@@ -298,7 +314,7 @@ def export_references():
 
             else:
 
-                # DOI already exists or insufficient metadata
+                # Not enough details to look up (no DOI, and no author or title)
                 # Skip Crossref and preserve original reference
                 verification_results.append(
                     unverified_result(ref)
