@@ -4,6 +4,8 @@ The Reference Integrity Checker helps writers review the references in a researc
 
 The system points out incomplete references, possible errors and references it cannot confidently match. It is a tool to help users **review** their citations. It does not decide whether a reference is genuine or fabricated: a reference that cannot be found may simply not be indexed by Crossref.
 
+**Live site:** https://referenceintegritychecker.onrender.com/
+
 ## Features
 
 - Paste a reference list as plain text (APA 7, one reference per line)
