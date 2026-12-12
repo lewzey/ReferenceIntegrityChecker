@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import Alert from './Alert.jsx'
 import Button from './Button.jsx'
 import './ReferencePreview.css'
+// Shows what info was able to be parsed from the reference list sent
 
 // Server data may be missing or the wrong type, so we are reading it defensively
 function asText(value) {

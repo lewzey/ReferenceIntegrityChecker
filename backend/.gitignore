@@ -1,0 +1,5 @@
+# Python cache and local environments, not for the repo
+__pycache__/
+.pytest_cache/
+venv/
+.venv/

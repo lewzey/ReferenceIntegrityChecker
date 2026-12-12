@@ -211,3 +211,45 @@
     transition: none;
   }
 }
+
+
+/* Breakdown of references that need checking */
+.results-breakdown {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.results-breakdown p {
+  margin: var(--space-1) 0 0;
+}
+
+.results-breakdown strong {
+  color: var(--color-ink);
+}
+
+.results-trouble {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Results page footer */
+.results-footer {
+  margin-top: var(--space-12);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.results-footer p {
+  margin: 0 0 var(--space-2);
+  max-width: 40rem;
+}
+
+.results-footer-meta {
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

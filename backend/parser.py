@@ -28,6 +28,15 @@ TITLE_AFTER_YEAR = re.compile(
     re.DOTALL | re.IGNORECASE,
 )
 
+# Conference papers: Title. In Proceedings of the Conference (pp. 9–15).
+# Also handles titles ending in a closing quote: Defining “gamification.” In ...
+CONFERENCE_PATTERN = re.compile(
+    r'\.\s*["”]?\s+In\s+'
+    r'(.+?)'
+    r'(?=\s*\(pp?\.\s*|\.\s*(?:https?://|doi:|$)|$)',
+    re.IGNORECASE | re.DOTALL,
+)
+
 
 def split_references(text: str) -> List[str]:
     """
@@ -111,6 +120,26 @@ def extract_author_and_title(text: str) -> Tuple[List[str], str]:
     author: List[str] = []
     title = ""
 
+    # Handle conference papers before standard APA parsing
+    year_match = YEAR_PATTERN.search(text)
+    if year_match:
+        after_year = text[year_match.end():].lstrip(". ")
+        conference_match = CONFERENCE_PATTERN.search(after_year)
+
+        if conference_match:
+            author_part = text[:year_match.start()].strip()
+            author = clean_author(author_part)
+            title = after_year[:conference_match.start()].strip()
+
+            # Keep the closing quote
+            separator = conference_match.group(0)
+            if separator.startswith('.”'):
+                title += '”'
+            elif separator.startswith('."'):
+                title += '"'
+
+            return author, title
+
     # Main APA pattern: author (Year). Title. Journal...
     m = re.match(
         r"^(.+?)\s*\(\d{4}[a-z]?\)\.\s*(.+?)(?:\.\s+[A-Z]|\.\s*(?:https?://|doi:)|$)",
@@ -177,17 +206,24 @@ def parse_single_reference(raw: str) -> Reference:
     if title.lower().startswith(("http://", "https://", "doi:")):
         title = ""
 
-    # Very light publisher extraction
+    # Extract publication or publisher
     publisher = None
-    pub_match = re.search(
-        r"(?:In\s+)?([A-Z][^.,]{5,}?)(?:,\s*\d|\.\s*(?:https?://|doi:|$))",
-        raw,
-        re.IGNORECASE,
-    )
-    if pub_match:
-        candidate = pub_match.group(1).strip()
-        if candidate.lower() not in title.lower() and len(candidate) > 4:
-            publisher = candidate
+    conference_match = CONFERENCE_PATTERN.search(raw)
+
+    if conference_match:
+        # Conference proceedings
+        publisher = conference_match.group(1).strip()
+    else:
+        # Journals and books
+        pub_match = re.search(
+            r"(?:In\s+)?([A-Z][^.,]{5,}?)(?:,\s*\d|\.\s*(?:https?://|doi:|$))",
+            raw,
+            re.IGNORECASE,
+        )
+        if pub_match:
+            candidate = pub_match.group(1).strip()
+            if candidate.lower() not in title.lower() and len(candidate) > 4:
+                publisher = candidate
 
     return Reference(
         author=author,
@@ -195,6 +231,7 @@ def parse_single_reference(raw: str) -> Reference:
         doi=doi,
         year=year,
         publisher=publisher,
+        raw_text=raw,
     )
 
 

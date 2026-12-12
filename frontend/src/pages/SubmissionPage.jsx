@@ -33,7 +33,7 @@ function SubmissionPage({ onVerified }) {
   const referenceCount = splitReferences(text).length
   const overLimit = text.length > MAX_CHARACTERS || referenceCount > MAX_REFERENCES
 
-  // After "Edit references", put the cursor back in the text box once it is shown again
+  // After "Edit references", puts the cursor back in the text box once it is shown again
   useEffect(() => {
     if (parsedReferences === null && focusInputNext.current) {
       focusInputNext.current = false
@@ -47,7 +47,8 @@ function SubmissionPage({ onVerified }) {
     setRequestError(null)
     setVerifyError(null)
   }
-
+  
+  // In charge of validating, sending to the server, then handling the response
   async function handleSubmit(event) {
     event.preventDefault() // Just incase form tries to reload a page
     if (isSubmitting) return // Already waiting on the server

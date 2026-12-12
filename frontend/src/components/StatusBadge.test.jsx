@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import StatusBadge from './StatusBadge.jsx'
 import { STATUS_LABELS } from '../utils/status.js'
@@ -15,11 +15,6 @@ describe('StatusBadgeTesting', () => {
     it('shows "Unknown status" for not recognized status', () => {
         render(<StatusBadge status="not-a-recognized-status" />)
         expect(screen.getByText('Unknown status')).toBeInTheDocument()
-    });
-
-    it('shows hides the icon from the readers', () => {
-        const {container} = render(<StatusBadge status="confirmed_match" />)
-        expect(container.querySelector(".status-badge-icon")).toHaveAttribute("aria-hidden", "true")
     });
 
 

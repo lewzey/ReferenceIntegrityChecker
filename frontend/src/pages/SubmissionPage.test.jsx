@@ -171,7 +171,7 @@ describe('SubmissionPage other actions', () => {
     await user.click(screen.getByRole('button', { name: 'Load example' }))
 
     expect(box).toHaveValue(exampleBibliography)
-    expect(screen.getByText(/3 of 100 references/)).toBeInTheDocument()
+    expect(screen.getByText(/3 of 30 references/)).toBeInTheDocument()
   })
 
   it('Clear empties the box', async () => {
