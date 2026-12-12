@@ -17,9 +17,14 @@ The system points out incomplete references, possible errors and references it c
   - **Mismatch**: a likely record was found, but some details differ
   - **Not located**: no matching record was found in Crossref
   - **Verification unavailable**: the reference did not have enough details to look up
+- Extra labels alongside the status:
+  - **Incomplete**: the reference is missing a title, authors, year, publication or DOI
+  - **Possible duplicate**: another reference in the list has the same DOI or title
 - A summary of how many references need attention, and why
-- A message for each reference explaining the result, with a link to its DOI
+- A message for each reference explaining the result
+- The Crossref record each reference was compared with, with any differing fields marked and a link to the source
 - Manual correction of reference details on the results page
+- Copy or download (.txt) the corrected reference list
 - Handling of Crossref errors and timeouts
 - No permanent storage of submitted references
 
@@ -29,7 +34,7 @@ The system points out incomplete references, possible errors and references it c
 2. The backend splits and reads (parses) each reference into fields: authors, title, year, publication and DOI.
 3. The user reviews what was read, and can go back and edit the list.
 4. The backend looks up each reference on Crossref and compares the fields.
-5. The results page shows the status of each reference and why, and lets the user correct its details.
+5. The results page shows the status of each reference and why, and the Crossref record it was compared with. The user can correct details, then copy or download the list.
 
 ## Tech stack
 
@@ -121,6 +126,86 @@ It runs on http://localhost:8000. Check it with http://localhost:8000/api/v1/hea
 
 Run the backend tests from the `backend` folder with `pytest`. The tests do not call the real Crossref, so they work without the internet.
 
+
+## Hosting
+
+The app is hosted on [Render](https://render.com) as two services, both deployed from the `main` branch. Every push to `main` redeploys them.
+
+**Backend (Web Service)**
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `backend` |
+| Runtime | Python 3 |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `gunicorn main:app --bind 0.0.0.0:$PORT --timeout 120` |
+| Environment variable | `PYTHON_VERSION` = `3.12.7` |
+| Health Check Path | `/api/v1/health` |
+
+`--timeout 120` matters: checking many references against Crossref can take longer than gunicorn's default of 30 seconds.
+
+**Frontend (Static Site)**
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `frontend` |
+| Build Command | `npm ci && npm run build` |
+| Publish Directory | `dist` |
+| Environment variable | `NODE_VERSION` = `22` |
+
+Add a rewrite rule so the frontend can reach the backend on the same address:
+
+| Source | Destination | Action |
+| --- | --- | --- |
+| `/api/*` | `https://<backend-name>.onrender.com/api/*` | Rewrite |
+
+The free backend sleeps after about 15 minutes without use and can take up to a minute to wake up. Open `/api/v1/health` on the backend first to wake it before a demo.
+
+## Maintaining
+
+**Run all checks before pushing**
+
+```
+cd frontend
+npm test
+npm run lint
+npm run build
+
+cd ../backend
+pytest
+```
+
+**Updating dependencies**
+
+- Frontend: `npm outdated` lists old packages. Update with `npm update`, then run the checks above.
+- Backend: versions are pinned in `requirements.txt`. `pip list --outdated` lists old packages. Change the version in `requirements.txt`, run `pip install -r requirements.txt`, then run `pytest`.
+
+**Things to keep in sync**
+
+- The reference limit is set in both `frontend/src/utils/validation.js` and `backend/main.py` (`MAX_REFERENCES`).
+- If the backend's responses change, update `frontend/src/api/client.js` (which converts them for the frontend) and `frontend/src/api/mockApi.js` (which copies them for the mock).
+- How strict matching is can be changed with the settings at the top of `backend/externalBiblio.py` (`SEARCH_ROWS`, `MIN_TITLE_SIMILARITY`, `MAX_YEAR_DIFFERENCE`) and in `compareReference` in `backend/verification.py`.
+
+## Extending
+
+**Adding another metadata source** (e.g. OpenAlex or DataCite)
+
+1. In `backend/externalBiblio.py`, add a lookup function that returns `(200, Reference)` when it finds a record, or `(404, message)` when it does not, like `lookupDoi` and `searchRef`.
+2. Call it from `findRecord`, for example when Crossref returns 404.
+3. `compareReference` in `backend/verification.py` works with any `Reference`, so it does not need changing.
+4. In `frontend/src/api/client.js`, `toResult` sets the source name to Crossref. Change it to use the source the backend reports.
+
+**Adding another input format** (e.g. BibTeX or RIS)
+
+1. In `backend/parser.py`, add a function that turns the input into a list of `Reference` objects.
+2. In the `/api/v1/parse` route in `backend/main.py`, choose the parser, for example from a `format` field in the request.
+3. In the frontend, `frontend/src/utils/validation.js` counts references as one per line. Update it for the new format, and add a way to pick the format on the submission page.
+
+**Adding a status**
+
+1. Return it from `compareReference` in `backend/verification.py`.
+2. Map it in `STATUS_NAMES` in `frontend/src/api/client.js`.
+3. Add its label in `frontend/src/utils/status.js` and its colour in `frontend/src/components/StatusBadge.css`.
 
 ## AI Disclosure
 

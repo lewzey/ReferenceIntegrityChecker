@@ -132,7 +132,7 @@ describe('parseReferences errors', () => {
 
     const promise = parseReferences('x')
     const check = expect(promise).rejects.toMatchObject({ kind: 'timeout' })
-    await vi.advanceTimersByTimeAsync(30000)
+    await vi.advanceTimersByTimeAsync(60000)
     await check
   })
 })
