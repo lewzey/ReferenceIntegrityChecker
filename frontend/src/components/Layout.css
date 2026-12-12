@@ -1,0 +1,116 @@
+.layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.layout-container {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+}
+
+.layout-main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-10);
+  background-color: var(--color-bg);
+}
+
+.layout-main:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Skip link: hidden until focused with the keyboard */
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -3rem;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-link);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  z-index: 10;
+}
+
+.skip-link:focus {
+  top: var(--space-2);
+}
+
+/* Split up the layout so title goes to the left and content to the right */
+.layout-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3.5fr) minmax(0, 6fr);
+  transition: grid-template-columns 0.8s var(--ease);
+  min-height: 100vh;
+}
+
+.layout-hero {
+  background-color: var(--color-primary);
+  color: var(--color-primary-text);
+  padding: var(--space-10);
+  min-width: 0;
+  height: 100vh;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  position: sticky;
+  top: 0;
+  align-self: start;
+
+  transition:
+  opacity 0.5s var(--ease),
+  transform 0.8s var(--ease),
+  padding 0.8s var(--ease);
+
+  overflow: hidden;
+
+}
+
+.layout-hero h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 5vw, 7rem);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-primary-text);
+  translate: 0 -80px; /* can't use transform because of the background image */
+  animation: fadeUp 1.5s var(--ease) both;
+}
+
+/* Collapse hero when reviewing references */
+.layout-body:has(.submission-reviewing) {
+  grid-template-columns: minmax(0, 0fr) minmax(0, 1fr);
+}
+
+.layout-body:has(.submission-reviewing) .layout-hero {
+  opacity: 0;
+  transform: translateX(-100%);
+  padding: 0;
+  visibility: hidden;
+}
+
+/* Allow the workspace to fill the screen */
+.layout-body:has(.submission-reviewing) .layout-main {
+  width: 100%;
+  max-width: none;
+}
+
+@media (max-width: 900px) {
+  .layout-body:has(.submission-reviewing) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .layout-body:has(.submission-reviewing) .layout-hero {
+    display: none;
+  }
+}

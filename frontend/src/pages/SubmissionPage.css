@@ -1,0 +1,207 @@
+.submission-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.submission-intro {
+  max-width: 40rem;
+}
+
+.btn.submission-home,
+.btn.submission-home:hover:not(:disabled) {
+  background: none;
+  border: none;
+  padding: 0;
+  min-height: auto;
+  margin-bottom: var(--space-4);
+  color: var(--color-link);
+}
+
+.btn.submission-home:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.submission-intro p {
+  margin: 0;
+  font-size: 1.0625rem;
+  color: var(--color-text-muted);
+}
+
+.submission-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.submission-format {
+  padding: var(--space-6) var(--space-8);
+  border-bottom: 1px solid var(--color-info-border);
+  background: var(--color-info-bg);
+  font-size: var(--font-size-sm);
+}
+
+.submission-format h2 {
+  font-size: 1.0625rem;
+  margin-bottom: var(--space-2);
+}
+
+.submission-format p {
+  color: var(--color-text-muted);
+}
+
+.submission-format details {
+  margin-top: var(--space-1);
+}
+
+.submission-sample {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.submission-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-8) var(--space-8);
+}
+
+.submission-counts {
+  align-self: flex-end;
+  margin: calc(-1 * var(--space-2)) 0 0;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted);
+}
+
+.submission-counts-over {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.submission-warnings {
+  margin: 0;
+  padding-left: var(--space-6);
+}
+
+.submission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.submission-actions > :first-child {
+  margin-right: auto;
+}
+
+/* Workspace containing the editor and preview */
+.submission-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
+  min-width: 0;
+
+  transition: grid-template-columns 0.8s var(--ease);
+}
+
+.submission-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.submission-preview {
+  min-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease);
+}
+
+/* Once references have been parsed */
+.submission-reviewing {
+  grid-template-columns: minmax(0, 3.5fr) minmax(0, 6fr);
+}
+
+.submission-reviewing .submission-editor {
+  padding-right: var(--space-6);
+  border-right: 1px solid var(--color-border-strong);
+}
+
+.submission-reviewing .submission-preview {
+  padding-left: var(--space-6);
+  opacity: 1;
+  transition-delay: 0.2s;
+}
+
+/* Simplify the editor during review */
+.submission-reviewing .submission-format {
+  display: none;
+}
+
+.submission-reviewing .submission-intro p {
+  display: none;
+}
+
+.submission-reviewing .submission-intro h1 {
+  font-size: 2rem;
+}
+
+.submission-reviewing .submission-panel {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.submission-reviewing .submission-form {
+  padding: 0;
+}
+
+.submission-reviewing .textarea {
+  min-height: 25rem;
+}
+
+/* Smaller screens */
+@media (max-width: 900px) {
+  .submission-workspace,
+  .submission-reviewing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .submission-preview {
+    display: none;
+  }
+
+  .submission-reviewing .submission-editor {
+    padding-right: 0;
+    border-right: none;
+  }
+
+  .submission-reviewing .submission-preview {
+    display: block;
+    padding-left: 0;
+    margin-top: var(--space-8);
+  }
+}
+
+@media (max-width: 560px) {
+  .submission-format,
+  .submission-form {
+    padding-left: var(--space-5);
+    padding-right: var(--space-5);
+  }
+
+  .submission-actions > :first-child {
+    width: 100%;
+    margin-right: 0;
+  }
+}
