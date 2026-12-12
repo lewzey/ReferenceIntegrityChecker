@@ -4,7 +4,7 @@ import { splitReferences } from '../utils/validation.js'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
 const USE_MOCK = import.meta.env.VITE_USE_MOCK_API === 'true'
-const PARSE_TIMEOUT_MS = 30000
+const PARSE_TIMEOUT_MS = 60000
 const VERIFY_TIMEOUT_MS = 120000 // Many Crossref lookups, so allow longer
 
 // Sends a POST request with JSON and returns the parsed JSON response
