@@ -47,7 +47,7 @@ def findRecord(ref: Reference):
     return (404, "No matches in database")
 
 
-# Looks a DOI up directly
+# Looks a DOI up through crossref API /works/{doi}
 def lookupDoi(doi: str):
     response = requests.get(
         f"{EXTERNAL_BIBLIO}/{quote(doi, safe='/')}",
@@ -64,7 +64,7 @@ def lookupDoi(doi: str):
 # Takes a reference and returns completed reference data
 # Input: referenceClass, potentially incomplete reference
 # Output: referenceClass, Completed reference with full fields
-# Currently search through crossref api
+# Currently search through crossref api using author and title as querys
 def searchRef(ref: Reference):
     params = {
         # One string, as a list would be sent as several separate parameters
@@ -117,7 +117,7 @@ def toReference(item) -> Reference:
     )
 
 
-# Year of the record. "issued" is the earliest of print and online.
+# Filters out date information for year. "issued" is the earliest of print and online.
 def recordYear(item):
     for key in ("issued", "published"):
         parts = (item.get(key) or {}).get("date-parts") or []
@@ -125,7 +125,8 @@ def recordYear(item):
             return parts[0][0]
     return None
 
-
+# Estimates how close left title is to right title
+# Used for calculation of likelihood of reference being correct
 def titleSimilarity(left, right) -> float:
     def clean(text):
         return re.sub(r"[^a-z0-9 ]", "", " ".join((text or "").lower().split()))
